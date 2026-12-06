@@ -96,7 +96,36 @@ function addEv(){if(!sel)return;const d=prompt('Compromisso:');if(!d)return;cons
 function novaFixa(){const nome=prompt('Nome da despesa fixa:');if(!nome)return;const v=num(prompt('Valor (€):'));const dia=parseInt(prompt('Dia do mês em que sai (1-31):'));if(!(v>=0)||!(dia>=1&&dia<=31))return;S.fixos.push({id:'f'+Date.now(),nome,valor:v,dia,desde:key(vy,vm)});save();render()}
 function delFixa(id){const f=S.fixos.find(x=>x.id==id);if(f&&confirm('Apagar a despesa fixa "'+f.nome+'" de todos os meses?')){S.fixos=S.fixos.filter(x=>x.id!=id);save();render()}}
 function rm(id){const e=S.eventos.find(x=>x.id==id);if(e&&confirm('Apagar "'+e.desc+'"?')){S.eventos=S.eventos.filter(x=>x.id!=id);save();render()}}
-function falar(x){out.textContent=x;try{const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';speechSynthesis.speak(u)}catch(e){}render()}
+let acum=null,pend=null,reabrir=false;
+function falar(x){if(acum){acum.push(x);return}out.textContent=x;
+ const ab=()=>{if(reabrir){reabrir=false;ouvir()}};
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';u.onend=ab;speechSynthesis.speak(u)}catch(e){ab()}render()}
+function executar(r){const A=r.acoes||[r];acum=[];reabrir=false;
+ for(const a of A){try{exec(a)}catch(e){acum.push('Houve um erro numa das ações.')}}
+ const txt=acum.join(' ')||'Feito.';acum=null;falar(txt);
+ if(/Não percebi/.test(txt))out.textContent+=' ['+JSON.stringify(r).slice(0,90)+']'}
+function contexto(){const n=new Date(),h=iso(n),lim=iso(new Date(n.getTime()+60*864e5));
+ return{eventos:S.eventos.filter(e=>e.data>=h&&e.data<=lim).slice(0,30).map(e=>({d:e.data,t:e.desc,h:e.hora})),
+ extras:M(key(n.getFullYear(),n.getMonth())).ex.slice(-20).map(x=>({d:x.d,t:x.desc,v:x.v}))}}
+const rng=(de,ate)=>{const r=[];for(let d=new Date(de+'T12:00');iso(d)<=ate;d=new Date(d.getTime()+864e5))r.push(iso(d));return r};
+const fp=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
+function itens(de,ate){const D=[];let y=+de.slice(0,4),m=+de.slice(5,7)-1;const fy=+ate.slice(0,4),fm=+ate.slice(5,7)-1;
+ while(y<fy||(y==fy&&m<=fm)){lista(y,m).forEach(x=>{const d=iso(x.d);if(d>=de&&d<=ate)D.push({n:x.nome,v:x.v,d})});
+  M(key(y,m)).ex.forEach(x=>{if(x.d>=de&&x.d<=ate)D.push({n:x.desc,v:x.v,d:x.d})});m++;if(m>11){m=0;y++}}
+ return D.sort((a,b)=>a.d.localeCompare(b.d))}
+function consulta(c){const n=new Date(),h=iso(n);let de=c.de,ate=c.ate;const o=c.o_que;
+ if(!de){if(o=='agenda'){de=h;ate=iso(new Date(n.getTime()+30*864e5))}else{de=iso(new Date(n.getFullYear(),n.getMonth(),1));ate=iso(new Date(n.getFullYear(),n.getMonth()+1,0))}}
+ const f=c.filtro?norm(c.filtro):null,p=de==ate?fp(de):'de '+fp(de)+' a '+fp(ate),a=+de.slice(0,4),m=+de.slice(5,7)-1;
+ if(o=='sobra'){const s=sobra(a,m);return falar(s==null?'Ainda não indicaste o ordenado desse mês.':'Em '+new Date(a,m,1).toLocaleDateString('pt-PT',{month:'long'})+' sobram '+fmt(s)+'.')}
+ if(o=='ordenado'){const v=M(key(a,m)).ord;return falar(v==null?'Ainda não indicaste o ordenado desse mês.':'O ordenado desse mês é '+fmt(v)+'.')}
+ if(o=='agenda'){const E=S.eventos.filter(e=>e.data>=de&&e.data<=ate&&(!f||norm(e.desc).includes(f))).sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora));
+  return falar(E.length?'Tens: '+E.slice(0,6).map(e=>e.desc+' a '+fp(e.data)+(e.hora?' às '+e.hora:'')).join('; ')+(E.length>6?' e mais '+(E.length-6):'')+'.':'Não tens nada marcado '+(f?'sobre isso ':'')+p+'.')}
+ if(o=='livres'){const oc=new Set(S.eventos.map(e=>e.data)),dias=rng(de,ate),L=dias.filter(d=>!oc.has(d));
+  if(dias.length==1){const D=itens(de,ate);return falar(L.length?'Sim, '+fp(de)+' está livre'+(D.length?', só tens despesas: '+D.map(x=>x.n+' '+fmt(x.v)).join(', '):'')+'.':'Não, tens: '+S.eventos.filter(e=>e.data==de).map(e=>e.desc+(e.hora?' às '+e.hora:'')).join(', ')+'.')}
+  return falar(L.length?'Dias livres '+p+': '+L.slice(0,12).map(d=>+d.slice(8)).join(', ')+(L.length>12?' e mais '+(L.length-12):'')+'.':'Não tens dias livres '+p+'.')}
+ const D=itens(de,ate).filter(x=>!f||norm(x.n).includes(f)),t=D.reduce((q,x)=>q+x.v,0);
+ return falar(D.length?'Despesas '+p+(f?' ('+c.filtro+')':'')+': '+D.slice(0,5).map(x=>x.n+' '+fmt(x.v)).join(', ')+(D.length>5?' e mais '+(D.length-5):'')+'. Total '+fmt(t)+'.':'Não encontrei despesas '+(f?'de '+c.filtro+' ':'')+p+'.')}
+
 const dl=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k);vy=a;vm=m;sel=iso(n);
  if(c.acao=='ordenado'){mm.ord=c.valor;save();return falar('Ordenado de '+fmt(c.valor)+' registado.')}
@@ -112,13 +141,25 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='sobra'){const s=sobra(a,m);return falar(s==null?'Ainda não indicaste o ordenado deste mês.':'Este mês sobram-te '+fmt(s)+'.')}
  if(c.acao=='evento'&&c.data){S.eventos.push({id:Date.now()+'',desc:c.desc||'evento',data:c.data,hora:c.hora||''});save();vy=+c.data.slice(0,4);vm=+c.data.slice(5,7)-1;sel=c.data;return falar('Marcado: '+(c.desc||'evento')+', a '+dl(c.data)+'.')}
  if(c.acao=='agenda'){const h=iso(n),E=S.eventos.filter(e=>e.data>=h).sort((x,y)=>x.data.localeCompare(y.data)).slice(0,4);return falar(E.length?'Tens: '+E.map(e=>e.desc+' a '+dl(e.data)).join('; ')+'.':'Não tens nada marcado.')}
- falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.');out.textContent+=' ['+JSON.stringify(c).slice(0,80)+']'}
+ if(c.acao=='consulta')return consulta(c);
+ if(c.acao=='resposta')return falar(c.texto||'Não sei responder a isso.');
+ if(c.acao=='perguntar'){pend=c.parcial||null;reabrir=true;return falar(c.pergunta||'Podes dar mais detalhes?')}
+ if(c.acao=='apagar_evento'){const E=S.eventos.filter(e=>norm(e.desc).includes(norm(c.desc||''))&&(!c.data||e.data==c.data)&&e.data>=iso(n)).sort((x,y)=>x.data.localeCompare(y.data));
+  if(!E.length)return falar('Não encontrei esse compromisso.');S.eventos=S.eventos.filter(x=>x!==E[0]);save();return falar('Apaguei '+E[0].desc+' de '+fp(E[0].data)+'.')}
+ if(c.acao=='mover_evento'&&c.data){const E=S.eventos.filter(e=>norm(e.desc).includes(norm(c.desc||''))&&e.data>=iso(n)).sort((x,y)=>x.data.localeCompare(y.data));
+  if(!E.length)return falar('Não encontrei esse compromisso.');E[0].data=c.data;if(c.hora)E[0].hora=c.hora;save();vy=+c.data.slice(0,4);vm=+c.data.slice(5,7)-1;sel=c.data;return falar(E[0].desc+' passou para '+fp(c.data)+'.')}
+ if(c.acao=='corrigir_despesa'||c.acao=='apagar_despesa'){let i=-1;mm.ex.forEach((x,j)=>{if(norm(x.desc).includes(norm(c.desc||'')))i=j});
+  if(i<0)return falar('Não encontrei essa despesa.');const x=mm.ex[i];
+  if(c.acao=='apagar_despesa'){mm.ex.splice(i,1);save();return falar('Apaguei a despesa '+x.desc+'.')}
+  x.v=c.valor;save();return falar(x.desc+' corrigido para '+fmt(c.valor)+'.')}
+ falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.')}
 async function enviar(txt){if(!txt)return;t.value='';ultimo=txt;out.textContent='A pensar…';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
- try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome)})});exec(await r.json())}
+ const p=pend;pend=null;
+ try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p})});executar(await r.json())}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
- const r=new R();r.lang='pt-PT';r.onresult=e=>enviar(e.results[0][0].transcript);r.start();out.textContent='A ouvir…'}
+ const r=new R();r.lang='pt-PT';r.onresult=e=>enviar(e.results[0][0].transcript);r.onerror=()=>{out.textContent='Não ouvi nada. Toca no 🎤 e tenta outra vez.'};r.start();out.textContent='A ouvir…'}
 t.onkeydown=e=>{if(e.key=='Enter')enviar(t.value)};
 render();
 </script></body></html>
