@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contas</title>
+<style>
+:root{--bg:#eef1f4;--ink:#1b2a3a;--ac:#0f766e;--w:#b45309;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10171e;--ink:#e6edf3;--ac:#2dd4bf;--w:#fbbf24;--card:#19232d}}
+body{font-family:system-ui,sans-serif;margin:0;padding:16px 16px 120px;background:var(--bg);color:var(--ink);max-width:560px;margin-inline:auto}
+h2{margin:0 0 4px;text-transform:capitalize}
+.c{background:var(--card);border-radius:12px;padding:12px 14px;margin:12px 0}
+.r{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #8884}
+.r:last-child{border:0}.p{opacity:.45}
+.sobra{font-size:1.6rem;font-weight:700;color:var(--ac)}.neg{color:var(--w)}
+.av{background:var(--w);color:#fff;border-radius:10px;padding:10px 12px;margin:12px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);padding:12px 16px;display:flex;gap:8px;max-width:560px;margin:auto}
+input{flex:1;font-size:1rem;padding:10px;border-radius:8px;border:1px solid #8886;background:var(--bg);color:var(--ink)}
+button{font-size:1rem;border:0;border-radius:8px;padding:10px 14px;background:var(--ac);color:#fff}
+#out{min-height:1.4em;font-style:italic}
+</style></head><body>
+<h2 id="mes"></h2>
+<div id="out">Toca no microfone e fala.</div>
+<div id="av"></div>
+<div class="c" id="res"></div>
+<div class="bar"><input id="t" placeholder="ou escreve aqui"><button onclick="enviar(t.value)">Enviar</button><button onclick="ouvir()">🎤</button></div>
+<script>
+const K='contas_v1',pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const num=v=>parseFloat(String(v).replace(',','.')),fmt=n=>n.toFixed(2).replace('.',',')+' €';
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{url:'',meses:{},fixos:[
+{id:'irs',nome:'IRS',valor:89.58,dia:1},{id:'renda',nome:'Renda',valor:467,dia:2},
+{id:'campismo',nome:'Campismo',valor:155,dia:3},{id:'digi',nome:'Digi',valor:15,dia:4},
+{id:'edp',nome:'EDP',valor:10,dia:19},{id:'gym',nome:'Ginásio',valor:19.2,inicio:'2026-12-11',cada:14}]};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const M=k=>S.meses[k]=S.meses[k]||{ord:null,aj:{},ex:[]};
+function ocorr(f,a,m){const r=[];
+ if(f.dia)r.push(new Date(a,m,Math.min(f.dia,new Date(a,m+1,0).getDate())));
+ else{let t=new Date(f.inicio+'T12:00');const fim=new Date(a,m+1,1);
+  while(t<fim){if(t.getMonth()==m&&t.getFullYear()==a)r.push(new Date(t));t=new Date(t.getTime()+f.cada*864e5)}}
+ return r}
+const key=(a,m)=>a+'-'+pad(m+1);
+const val=(f,k)=>M(k).aj[f.id]??f.valor;
+const lista=(a,m)=>S.fixos.flatMap(f=>ocorr(f,a,m).map(d=>({f,nome:f.nome,d,v:val(f,key(a,m))}))).sort((x,y)=>x.d-y.d);
+function ultimoUtil(a,m){const d=new Date(a,m+1,0);while(d.getDay()%6==0)d.setDate(d.getDate()-1);return d}
+const achar=n=>S.fixos.find(f=>norm(f.nome).includes(norm(n))||norm(n).includes(norm(f.nome)));
+function sobra(a,m){const k=key(a,m),mm=M(k);if(mm.ord==null)return null;
+ return mm.ord-lista(a,m).reduce((s,x)=>s+x.v,0)-mm.ex.reduce((s,x)=>s+x.v,0)}
+function render(){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k),L=lista(a,m),s=sobra(a,m);
+ mes.textContent=n.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+ const hj=new Date(a,m,n.getDate()),lim=new Date(hj.getTime()+3*864e5);
+ const prox=[...lista(a,m),...lista(m==11?a+1:a,(m+1)%12)].filter(x=>x.d>=hj&&x.d<=lim);
+ av.innerHTML=prox.length?'<div class="av">Nos próximos 3 dias: '+prox.map(x=>x.nome+' '+fmt(x.v)+' (dia '+x.d.getDate()+')').join(', ')+'</div>':'';
+ const u=ultimoUtil(a,m);
+ res.innerHTML='<div class="r" onclick="setOrd()"><span>Ordenado (entra dia '+u.getDate()+')</span><b>'+(mm.ord==null?'toca para indicar':fmt(mm.ord))+'</b></div>'
+ +L.map(x=>'<div class="r'+(x.d<hj?' p':'')+'" onclick="aj(\''+x.f.id+'\')"><span>'+pad(x.d.getDate())+' '+x.nome+'</span><b>'+fmt(x.v)+'</b></div>').join('')
+ +mm.ex.map(x=>'<div class="r"><span>'+x.d.slice(8)+' '+x.desc+'</span><b>'+fmt(x.v)+'</b></div>').join('')
+ +'<div class="r"><span>Sobra no mês</span><span class="sobra'+(s<0?' neg':'')+'">'+(s==null?'—':fmt(s))+'</span></div>'}
+function setOrd(){const v=num(prompt('Ordenado deste mês (€):'));if(v>=0){M(key(new Date().getFullYear(),new Date().getMonth())).ord=v;save();render()}}
+function aj(id){const f=S.fixos.find(x=>x.id==id),n=new Date(),k=key(n.getFullYear(),n.getMonth());
+ const v=num(prompt(f.nome+' neste mês (€):',val(f,k)));if(v>=0){M(k).aj[id]=v;save();render()}}
+function falar(x){out.textContent=x;try{const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';speechSynthesis.speak(u)}catch(e){}render()}
+function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k);
+ if(c.acao=='ordenado'){mm.ord=c.valor;save();return falar('Ordenado de '+fmt(c.valor)+' registado.')}
+ if(c.acao=='despesa'){mm.ex.push({desc:c.desc||'despesa',v:c.valor,d:iso(n)});save();const s=sobra(a,m);return falar('Descontei '+fmt(c.valor)+'.'+(s==null?'':' Sobram '+fmt(s)+'.'))}
+ if(c.acao=='ajustar'){const f=achar(c.nome||'');if(!f)return falar('Não encontrei essa despesa fixa.');mm.aj[f.id]=c.valor;save();return falar(f.nome+' ajustado para '+fmt(c.valor)+' este mês.')}
+ if(c.acao=='proxima'){const f=achar(c.nome||'');if(!f)return falar('Não encontrei essa despesa fixa.');
+  const hj=new Date(a,m,n.getDate()),d=[...ocorr(f,a,m),...ocorr(f,m==11?a+1:a,(m+1)%12)].find(x=>x>=hj);
+  return falar(d?f.nome+' sai a '+d.toLocaleDateString('pt-PT',{day:'numeric',month:'long'})+', cerca de '+fmt(val(f,key(d.getFullYear(),d.getMonth())))+'.':'Sem data prevista.')}
+ if(c.acao=='sobra'){const s=sobra(a,m);return falar(s==null?'Ainda não indicaste o ordenado deste mês.':'Este mês sobram-te '+fmt(s)+'.')}
+ falar('Não percebi, repete por favor.')}
+async function enviar(txt){if(!txt)return;t.value='';out.textContent='A pensar…';
+ if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
+ try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome)})});exec(await r.json())}
+ catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
+function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
+ const r=new R();r.lang='pt-PT';r.onresult=e=>enviar(e.results[0][0].transcript);r.start();out.textContent='A ouvir…'}
+render();
+</script></body></html>
