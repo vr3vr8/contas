@@ -28,7 +28,7 @@ body{font-family:system-ui,sans-serif;margin:0;padding:12px 12px 120px;backgroun
 input{flex:1;min-width:0;font-size:1rem;padding:10px;border-radius:8px;border:1px solid #8886;background:var(--bg);color:var(--ink)}
 button{font-size:1rem;border:0;border-radius:8px;padding:10px 14px;background:var(--ac);color:#fff}
 summary{cursor:pointer;font-weight:600}
-.xb{background:none;color:var(--w);padding:0 6px}
+.xb{background:none;color:var(--ink);padding:4px 9px;font-size:1.05rem}
 .ac{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 table{width:100%;border-collapse:collapse;margin:8px 0}
 th,td{padding:5px 4px;text-align:left;border-bottom:1px solid #8883;font-size:.88rem}
@@ -60,7 +60,7 @@ S=S||{url:'',meses:{},fixos:[
 {id:'irs',nome:'IRS',valor:89.58,dia:1},{id:'renda',nome:'Renda',valor:467,dia:2},
 {id:'campismo',nome:'Campismo',valor:155,dia:3},{id:'digi',nome:'Digi',valor:15,dia:4},
 {id:'edp',nome:'EDP',valor:10,dia:19},{id:'gym',nome:'Ginásio',valor:19.2,inicio:'2026-12-11',cada:14}]};
-S.eventos=S.eventos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];
+S.eventos=S.eventos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const M=k=>{const q=S.meses[k]=S.meses[k]||{ord:null,aj:{},ex:[]};q.rec=q.rec||[];return q};
 function ocorr(f,a,m){const r=[];if(f.desde&&a+'-'+pad(m+1)<f.desde)return r;
@@ -70,7 +70,7 @@ function ocorr(f,a,m){const r=[];if(f.desde&&a+'-'+pad(m+1)<f.desde)return r;
  return r}
 const key=(a,m)=>a+'-'+pad(m+1);
 const val=(f,k)=>M(k).aj[f.id]??f.valor;
-const lista=(a,m)=>S.fixos.flatMap(f=>ocorr(f,a,m).map(d=>({f,nome:f.nome,d,v:val(f,key(a,m))}))).sort((x,y)=>x.d-y.d);
+const lista=(a,m)=>S.fixos.filter(f=>!(M(key(a,m)).skip||{})[f.id]).flatMap(f=>ocorr(f,a,m).map(d=>({f,nome:f.nome,d,v:val(f,key(a,m))}))).sort((x,y)=>x.d-y.d);
 function ultimoUtil(a,m){const d=new Date(a,m+1,0);while(d.getDay()%6==0)d.setDate(d.getDate()-1);return d}
 const achar=n=>S.fixos.find(f=>norm(f.nome).includes(norm(n))||norm(n).includes(norm(f.nome)));
 const totalMes=(a,m)=>lista(a,m).reduce((s,x)=>s+x.v,0)+M(key(a,m)).ex.reduce((s,x)=>s+x.v,0);
@@ -82,24 +82,33 @@ let tab=null,po=0;
 const hfmt=h=>String(h).replace('.',',')+' h';
 const dtit=()=>sel?'<b>'+new Date(sel+'T12:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})+'</b>':'';
 const evRow=e=>'<div class="r" onclick="rm(\''+e.id+'\')"><span>'+fp(e.data)+(e.hora?' '+e.hora:'')+'</span><b>'+esc(e.desc)+'</b></div>';
-function resFin(L,mm){const a=vy,m=vm,hj=iso(new Date()),sb=sobra(a,m),k=key(a,m);
- const D=[...L.map(x=>({d:iso(x.d),n:x.nome,v:x.v,f:x.f.id})),...mm.ex.map((x,i)=>({d:x.d,n:x.desc,v:x.v,i}))].sort((x,y)=>x.d.localeCompare(y.d));
+const dm=d=>pad(+d.slice(8))+'/'+d.slice(5,7);
+const btn=(f,a)=>'<button class="xb" onclick="event.stopPropagation();'+f+'">'+a+'</button>';
+const rowD=(x,hj)=>'<div class="r'+(x.d<=hj?' p':'')+'"><span>'+dm(x.d)+' '+esc(x.n)+'</span><span><b>'+fmt(x.v)+'</b>'+btn(x.f?"editF('"+x.f+"')":'editEx('+x.i+')','✎')+btn(x.f?"delF('"+x.f+"')":'delEx('+x.i+')','🗑')+'</span></div>';
+const rowR=(x,i)=>'<div class="r"><span>'+dm(x.d)+' '+esc(x.desc)+'</span><span><b>+'+fmt(x.v)+'</b>'+btn('editRec('+i+')','✎')+btn('delRec('+i+')','🗑')+'</span></div>';
+const movs=(L,mm)=>[...L.map(x=>({d:iso(x.d),n:x.nome,v:x.v,f:x.f.id})),...mm.ex.map((x,i)=>({d:x.d,n:x.desc,v:x.v,i}))].sort((x,y)=>x.d.localeCompare(y.d));
+function resFin(L,mm){const a=vy,m=vm,hj=iso(new Date()),sb=sobra(a,m),D=movs(L,mm);
  const ate=D.filter(x=>x.d<=hj).reduce((q,x)=>q+x.v,0),tot=D.reduce((q,x)=>q+x.v,0),rec=mm.rec.reduce((q,x)=>q+x.v,0);
- const row=x=>'<div class="r'+(x.d<=hj?' p':'')+'" onclick="'+(x.f?'aj(\''+x.f+'\')':'editEx('+x.i+')')+'"><span>'+pad(+x.d.slice(8))+' '+esc(x.n)+'</span><span><b>'+fmt(x.v)+'</b>'+(x.f?'<button class="xb" onclick="event.stopPropagation();delFixa(\''+x.f+'\')">✕</button>':'')+'</span></div>';
  return'<div class="r" onclick="setOrd()"><span>Ordenado (entra dia '+ultimoUtil(a,m).getDate()+')</span><b>'+(mm.ord==null?'toca para indicar':fmt(mm.ord))+'</b></div>'
- +(rec?'<div class="r"><span>Entradas extra</span><b>+'+fmt(rec)+'</b></div>':'')
+ +'<div class="r"><span>Entradas extra</span><b>+'+fmt(rec)+'</b></div>'
  +'<div class="r"><span>Despesas até hoje</span><b>'+fmt(ate)+'</b></div>'
  +'<div class="r"><span>Total de despesas do mês</span><b>'+fmt(tot)+'</b></div>'
  +'<div class="r"><span>Sobra no mês</span><span class="sobra'+(sb<0?' neg':'')+'">'+(sb==null?'—':fmt(sb))+'</span></div>'
- +'<p><b>Despesas do mês</b> <span class="lg">(toca para corrigir o valor)</span></p>'+D.map(row).join('')
- +(mm.rec.length?'<p><b>Entradas</b></p>'+mm.rec.map(x=>'<div class="r"><span>'+pad(+x.d.slice(8))+' '+esc(x.desc)+'</span><b>+'+fmt(x.v)+'</b></div>').join(''):'')
+ +'<p><b>Despesas do mês</b></p>'+(D.length?D.map(x=>rowD(x,hj)).join(''):'<div class="r"><span>Sem despesas</span></div>')
+ +'<p><b>Entradas de dinheiro</b></p>'+(mm.rec.length?mm.rec.map((x,i)=>rowR(x,i)).join(''):'<div class="r"><span>Sem entradas</span></div>')
  +'<div class="ac"><button onclick="novaFixa()">+ despesa fixa</button></div>'}
-function editEx(i){const k=key(vy,vm),x=M(k).ex[i];if(!x)return;const v=prompt(x.desc+' (€). Escreve 0 para apagar:',x.v);if(v===null)return;const n=num(v);if(!(n>=0))return;if(n==0)M(k).ex.splice(i,1);else x.v=n;save();render()}
-function detFin(L,mm){
- const T=[...L.filter(x=>iso(x.d)==sel).map(x=>'<div class="r" onclick="aj(\''+x.f.id+'\')"><span>'+x.nome+'</span><b>'+fmt(x.v)+'</b></div>'),
- ...mm.ex.filter(x=>x.d==sel).map(x=>'<div class="r"><span>'+esc(x.desc)+'</span><b>'+fmt(x.v)+'</b></div>'),
- ...mm.rec.filter(x=>x.d==sel).map(x=>'<div class="r"><span>'+esc(x.desc)+'</span><b>+'+fmt(x.v)+'</b></div>')];
- return dtit()+(T.length?T.join(''):'<div class="r"><span>Sem movimentos</span></div>')+'<div class="ac"><button onclick="addDesp()">− despesa</button><button onclick="addRec()">+ entrada</button></div>'}
+function editF(id){const f=S.fixos.find(x=>x.id==id),k=key(vy,vm);if(!f)return;const v=prompt(f.nome+' – novo valor (€):',val(f,k));if(v===null)return;const n=num(v);if(!(n>=0))return;
+ if(confirm('Aplicar só a este mês?\nOK = só este mês\nCancelar = todos os meses a partir de agora'))M(k).aj[id]=n;else{f.valor=n;delete M(k).aj[id]}save();render()}
+function delF(id){const f=S.fixos.find(x=>x.id==id),k=key(vy,vm);if(!f)return;const o=prompt('Apagar '+f.nome+'.\nEscreve 1 = só neste mês\nEscreve 2 = de todos os meses','1');if(o===null)return;
+ if(o.trim()=='2')S.fixos=S.fixos.filter(x=>x!==f);else if(o.trim()=='1'){const q=M(k);q.skip=q.skip||{};q.skip[id]=true}else return;save();render()}
+function editEx(i){const k=key(vy,vm),x=M(k).ex[i];if(!x)return;const d=prompt('Descrição:',x.desc);if(d===null)return;const v=prompt('Valor (€):',x.v);if(v===null)return;const n=num(v);if(!(n>=0))return;
+ const dia=prompt('Dia do mês:',+x.d.slice(8));if(dia===null)return;x.desc=d||x.desc;x.v=n;const dn=parseInt(dia);if(dn>=1&&dn<=new Date(vy,vm+1,0).getDate())x.d=k+'-'+pad(dn);save();render()}
+function delEx(i){const k=key(vy,vm),x=M(k).ex[i];if(x&&confirm('Apagar "'+x.desc+'" ('+fmt(x.v)+')?')){M(k).ex.splice(i,1);save();render()}}
+function editRec(i){const k=key(vy,vm),x=M(k).rec[i];if(!x)return;const d=prompt('Motivo da entrada:',x.desc);if(d===null)return;const v=prompt('Valor (€):',x.v);if(v===null)return;const n=num(v);if(!(n>=0))return;
+ const dia=prompt('Dia do mês:',+x.d.slice(8));if(dia===null)return;x.desc=d||x.desc;x.v=n;const dn=parseInt(dia);if(dn>=1&&dn<=new Date(vy,vm+1,0).getDate())x.d=k+'-'+pad(dn);save();render()}
+function delRec(i){const k=key(vy,vm),x=M(k).rec[i];if(x&&confirm('Apagar a entrada "'+x.desc+'" ('+fmt(x.v)+')?')){M(k).rec.splice(i,1);save();render()}}
+function detFin(L,mm){const hj=iso(new Date()),D=movs(L,mm).filter(x=>x.d==sel),R=mm.rec.map((x,i)=>[x,i]).filter(([x])=>x.d==sel);
+ return dtit()+((D.length||R.length)?D.map(x=>rowD(x,hj)).join('')+R.map(([x,i])=>rowR(x,i)).join(''):'<div class="r"><span>Sem movimentos</span></div>')+'<div class="ac"><button onclick="addDesp()">− despesa</button><button onclick="addRec()">+ entrada</button></div>'}
 function detAg(){const h=iso(new Date()),E=S.eventos.filter(e=>e.data>=h&&e.data<=iso(new Date(Date.now()+30*864e5))).sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora)),D=S.eventos.filter(e=>e.data==sel);
  return dtit()+(D.length?D.map(evRow).join(''):'<div class="r"><span>Dia livre</span></div>')+'<div class="ac"><button onclick="addEv()">+ compromisso</button></div>'+(E.length?'<p><b>Próximos 30 dias</b></p>'+E.map(evRow).join(''):'')}
 function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate);
@@ -114,7 +123,10 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate);
  +'<p class="lg">Conta como extra o que for antes das 06:00 ou depois das 14:30, a partir de '+CFG.tol+' min. A picagem fica sempre registada.</p>'+dtit()
  +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="limpaDia()">Limpar</button><button onclick="tolerancia()">Tolerância</button></div>'
  +'<table><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'}
-function detCompras(){return'<b>Lista de compras</b>'+(S.compras.length?S.compras.map(c=>'<div class="r"><span>'+esc(c.item)+'</span><span><button class="xb" onclick="comprado(\''+c.id+'\')">✓</button><button class="xb" onclick="delC(\''+c.id+'\')">✕</button></span></div>').join(''):'<div class="r"><span>Vazia. Diz: adiciona tomates à lista.</span></div>')+'<div class="ac"><button onclick="addC()">+ item</button></div>'}
+function detCompras(){return(S.listas.length?S.listas.map(l=>'<p><b>'+esc(l.nome)+'</b> <button class="xb" onclick="delLista(\''+l.id+'\')">apagar lista</button></p>'
+ +(l.itens.length?l.itens.map(c=>'<div class="r"><span>'+esc(c.item)+'</span><span><button class="xb" onclick="comprado(\''+l.id+'\',\''+c.id+'\')">✓</button><button class="xb" onclick="delC(\''+l.id+'\',\''+c.id+'\')">✕</button></span></div>').join(''):'<div class="r"><span>Vazia</span></div>')
+ +'<div class="ac"><button onclick="addC(\''+l.id+'\')">+ item</button></div>').join(''):'<div class="r"><span>Sem listas. Diz: cria uma lista de compras para o Continente.</span></div>')
+ +'<div class="ac"><button onclick="novaLista()">+ lista</button></div>'}
 function fim(L,mm){det.innerHTML=tab=='fin'?detFin(L,mm):tab=='agenda'?detAg():tab=='trab'?detTrab():tab=='compras'?detCompras():'';
  if(tab=='fin')res.innerHTML=resFin(L,mm);det.hidden=!tab;res.hidden=tab!='fin';if(tab!='fin'&&tab!='agenda')av.innerHTML='';
  lg.innerHTML={fin:'<span style="color:var(--w)">●</span> despesa &nbsp; <span style="color:#2563eb">●</span> entrada',agenda:'<span style="color:var(--ac)">●</span> compromisso',trab:'<span style="color:#9333ea">●</span> turno &nbsp; <span style="color:#0ea5e9">●</span> férias &nbsp; <span style="color:#dc2626">●</span> feriado'}[tab]||(tab?'':'Escolhe uma secção em baixo.');
@@ -124,7 +136,7 @@ function pts(id,nx){const k=id.slice(0,7);
  if(tab=='fin')return'<i></i>'.repeat(Math.min(nx,2))+(M(k).rec.some(x=>x.d==id)?'<i class="r"></i>':'');
  if(tab=='agenda')return'<i class="e"></i>'.repeat(Math.min(S.eventos.filter(e=>e.data==id).length,2));
  if(tab=='trab'){const r=S.trab[id]||{};return(feriado(id)||r.tipo=='feriado'?'<i class="fe"></i>':'')+(r.tipo=='ferias'?'<i class="f"></i>':'')+(r.ini||r.fim||r.extra?'<i class="t"></i>':'')}return''}
-const CFG={ini:'06:00',fim:'14:30',get tol(){return S.cfg&&S.cfg.tol!=null?S.cfg.tol:15}};
+const CFG={ini:'06:00',fim:'14:30',get tol(){return S.cfg&&S.cfg.tol!=null?S.cfg.tol:30}};
 const escA=s=>esc(s).replace(/"/g,'&quot;');
 const mn=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fh=m=>{const h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?pad(r):''):(r?r+'min':'0h')};
@@ -152,11 +164,16 @@ function ferias(){if(!sel)return;const a=parseInt(prompt('Férias até ao dia (n
 function tolerancia(){const v=parseInt(prompt('Minutos de tolerância antes das 6h00 e depois das 14h30 (agora '+CFG.tol+'):'));if(v>=0){S.cfg=S.cfg||{};S.cfg.tol=v;save();render()}}
 function limpaDia(){if(sel&&S.trab[sel]&&confirm('Apagar o registo de '+fp(sel)+'?')){delete S.trab[sel];save();render()}}
 function setObs(d,v){const o=T(d);if(v.trim())o.obs=v.trim();else delete o.obs;limpo();save()}
+const uid=()=>Date.now()+Math.random().toString(36).slice(2,6);
+const achaLista=n=>S.listas.find(l=>norm(l.nome)==norm(n))||S.listas.find(l=>norm(l.nome).includes(norm(n))||norm(n).includes(norm(l.nome)));
+function listaDe(n,criar){let l=n?achaLista(n):(S.listas.length==1?S.listas[0]:S.listas.find(x=>norm(x.nome)=='geral'));if(!l&&criar){l={id:uid(),nome:n||'Geral',itens:[]};S.listas.push(l)}return l}
+function novaLista(){const n=prompt('Nome da lista (ex.: Continente):');if(n&&n.trim()){listaDe(n.trim(),true);save();render()}}
+function delLista(id){const l=S.listas.find(x=>x.id==id);if(l&&confirm('Apagar a lista "'+l.nome+'"?')){S.listas=S.listas.filter(x=>x!==l);save();render()}}
+function addC(id){const l=S.listas.find(x=>x.id==id);if(!l)return;const i=prompt('Adicionar a '+l.nome+':');if(i&&i.trim()){l.itens.push({id:uid(),item:i.trim()});save();render()}}
+function comprado(li,id){const l=S.listas.find(x=>x.id==li),x=l&&l.itens.find(y=>y.id==id);if(!x)return;const v=num(prompt('Quanto pagaste por "'+x.item+'"? (vazio = não registar)')||'');
+ if(v>0){const n=new Date();M(key(n.getFullYear(),n.getMonth())).ex.push({desc:'Compras: '+x.item,v,d:iso(n)})}l.itens=l.itens.filter(y=>y!==x);save();render()}
+function delC(li,id){const l=S.listas.find(x=>x.id==li);if(l){l.itens=l.itens.filter(y=>y.id!=id);save();render()}}
 function addRec(){if(!sel)return;const d=prompt('Descrição da entrada:','entrada');if(!d)return;const v=num(prompt('Valor (€):'));if(!(v>=0))return;M(sel.slice(0,7)).rec.push({desc:d,v,d:sel});save();render()}
-function addC(){const i=prompt('Adicionar à lista:');if(i){S.compras.push({id:Date.now()+'',item:i.trim()});save();render()}}
-function comprado(id){const x=S.compras.find(y=>y.id==id);if(!x)return;const v=num(prompt('Quanto pagaste por "'+x.item+'"? (vazio = não registar)')||'');
- if(v>0){const n=new Date();M(key(n.getFullYear(),n.getMonth())).ex.push({desc:'Compras: '+x.item,v,d:iso(n)})}S.compras=S.compras.filter(y=>y!==x);save();render()}
-function delC(id){S.compras=S.compras.filter(y=>y.id!=id);save();render()}
 function render(){const n=new Date(),hj=new Date(n.getFullYear(),n.getMonth(),n.getDate()),a=vy,m=vm,k=key(a,m),mm=M(k),L=lista(a,m),s=sobra(a,m);
  mes.textContent=new Date(a,m,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
  const lim=new Date(hj.getTime()+4*864e5-1),A=n.getFullYear(),B=n.getMonth();
@@ -185,7 +202,7 @@ function executar(r){const A=r.acoes||[r];acum=[];reabrir=false;
  if(/Não percebi/.test(txt))out.textContent+=' ['+JSON.stringify(r).slice(0,90)+']'}
 function contexto(){const n=new Date(),h=iso(n),lim=iso(new Date(n.getTime()+60*864e5));
  return{eventos:S.eventos.filter(e=>e.data>=h&&e.data<=lim).slice(0,30).map(e=>({d:e.data,t:e.desc,h:e.hora})),
- extras:M(key(n.getFullYear(),n.getMonth())).ex.slice(-20).map(x=>({d:x.d,t:x.desc,v:x.v})),compras:S.compras.map(c=>c.item)}}
+ extras:M(key(n.getFullYear(),n.getMonth())).ex.slice(-20).map(x=>({d:x.d,t:x.desc,v:x.v})),listas:S.listas.map(l=>({n:l.nome,i:l.itens.map(x=>x.item)}))}}
 const rng=(de,ate)=>{const r=[];for(let d=new Date(de+'T12:00');iso(d)<=ate;d=new Date(d.getTime()+864e5))r.push(iso(d));return r};
 const fp=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function itens(de,ate){const D=[];let y=+de.slice(0,4),m=+de.slice(5,7)-1;const fy=+ate.slice(0,4),fm=+ate.slice(5,7)-1;
@@ -196,7 +213,7 @@ function consulta(c){const n=new Date(),h=iso(n);let de=c.de,ate=c.ate;const o=c
  if(!de){if(o=='agenda'){de=h;ate=iso(new Date(n.getTime()+30*864e5))}else{de=iso(new Date(n.getFullYear(),n.getMonth(),1));ate=iso(new Date(n.getFullYear(),n.getMonth()+1,0))}}
  if(o=='horas'&&!c.de)[de,ate]=periodo(0);
  const f=c.filtro?norm(c.filtro):null,p=de==ate?fp(de):'de '+fp(de)+' a '+fp(ate),a=+de.slice(0,4),m=+de.slice(5,7)-1;
- if(o=='compras')return falar(S.compras.length?'Na lista tens: '+S.compras.map(x=>x.item).join(', ')+'.':'A lista de compras está vazia.');
+ if(o=='compras'){const Ls=c.filtro?S.listas.filter(l=>norm(l.nome).includes(norm(c.filtro))||norm(c.filtro).includes(norm(l.nome))):S.listas,t=Ls.filter(l=>l.itens.length).map(l=>l.nome+': '+l.itens.map(x=>x.item).join(', '));return falar(t.length?t.join('. ')+'.':(Ls.length?'Não há nada na lista.':'Não tens nenhuma lista de compras.'))}
  if(o=='horas'){const R=resumo(de,ate);return falar('Período '+p+': '+fh(R.t50)+' a 50%, '+fh(R.t75)+' a 75%, '+fh(R.t100)+' a 100%.'+(R.fer?' '+R.fer+' dias de férias.':''))}
  if(o=='sobra'){const s=sobra(a,m);return falar(s==null?'Ainda não indicaste o ordenado desse mês.':'Em '+new Date(a,m,1).toLocaleDateString('pt-PT',{month:'long'})+' sobram '+fmt(s)+'.')}
  if(o=='ordenado'){const v=M(key(a,m)).ord;return falar(v==null?'Ainda não indicaste o ordenado desse mês.':'O ordenado desse mês é '+fmt(v)+'.')}
@@ -210,7 +227,7 @@ function consulta(c){const n=new Date(),h=iso(n);let de=c.de,ate=c.ate;const o=c
 
 const dl=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k);vy=a;vm=m;sel=iso(n);
- const TM={ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',agenda:'agenda',horas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',compras_comprado:'compras',compras_remover:'compras'};
+ const TM={ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',agenda:'agenda',horas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
  if(TM[c.acao])tab=TM[c.acao];if(c.acao=='consulta')tab={despesas:'fin',sobra:'fin',ordenado:'fin',agenda:'agenda',livres:'agenda',horas:'trab',compras:'compras'}[c.o_que]||tab;
  if(c.acao=='ordenado'){mm.ord=c.valor;save();return falar('Ordenado de '+fmt(c.valor)+' registado.')}
  if(c.acao=='despesa'){const dt=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')?c.data:iso(n);M(dt.slice(0,7)).ex.push({desc:c.desc||'despesa',v:c.valor,d:dt});save();vy=+dt.slice(0,4);vm=+dt.slice(5,7)-1;sel=dt;
@@ -234,8 +251,11 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='marcar'&&c.data){const fim=c.data_ate&&c.data_ate>=c.data?c.data_ate:c.data,D=rng(c.data,fim);D.forEach(d=>{const o=T(d);if(c.tipo=='normal')delete o.tipo;else o.tipo=c.tipo});limpo();save();irPara(c.data);
   const nm={ferias:'Férias',feriado:'Feriado',folga:'Folga',normal:'Marca removida'}[c.tipo]||c.tipo;return falar(nm+(c.tipo=='normal'?' em ':': ')+(D.length>1?'de '+fp(c.data)+' a '+fp(fim)+' ('+D.length+' dias).':fp(c.data)+'.'))}
  if(c.acao=='obs'&&c.texto){T(dtv).obs=c.texto;save();irPara(dtv);return falar('Observação guardada em '+fp(dtv)+'.')}
- if(c.acao=='compras_add'){const novos=[];(c.itens||[]).forEach(i=>{if(i&&!S.compras.some(x=>norm(x.item)==norm(i))){S.compras.push({id:Date.now()+Math.random().toString(36).slice(2,6),item:i});novos.push(i)}});save();return falar(novos.length?'Adicionei à lista: '+novos.join(', ')+'.':'Já estava na lista.')}
- if(c.acao=='compras_remover'||c.acao=='compras_comprado'){const fora=[],nao=[];(c.itens||[]).forEach(i=>{const x=S.compras.find(y=>norm(y.item).includes(norm(i))||norm(i).includes(norm(y.item)));if(x){S.compras=S.compras.filter(y=>y!==x);fora.push(x.item)}else nao.push(i)});
+ if(c.acao=='lista_nova'&&c.lista){const ja=achaLista(c.lista),l=listaDe(c.lista,true);save();return falar(ja?'Já existe a lista '+l.nome+'.':'Criei a lista '+l.nome+'.')}
+ if(c.acao=='lista_apagar'&&c.lista){const l=achaLista(c.lista);if(!l)return falar('Não encontrei essa lista.');if(!confirm('Apagar a lista "'+l.nome+'"?'))return falar('Cancelado.');S.listas=S.listas.filter(x=>x!==l);save();return falar('Apaguei a lista '+l.nome+'.')}
+ if(c.acao=='compras_add'){const l=listaDe(c.lista,true),novos=[];(c.itens||[]).forEach(i=>{if(i&&!l.itens.some(x=>norm(x.item)==norm(i))){l.itens.push({id:uid(),item:i});novos.push(i)}});save();return falar(novos.length?'Adicionei à lista '+l.nome+': '+novos.join(', ')+'.':'Já estava na lista '+l.nome+'.')}
+ if(c.acao=='compras_remover'||c.acao=='compras_comprado'){const fora=[],nao=[],Ls=c.lista?[achaLista(c.lista)].filter(Boolean):S.listas;
+  (c.itens||[]).forEach(i=>{let ok=false;for(const l of Ls){const x=l.itens.find(y=>norm(y.item).includes(norm(i))||norm(i).includes(norm(y.item)));if(x){l.itens=l.itens.filter(y=>y!==x);fora.push(x.item);ok=true;break}}if(!ok)nao.push(i)});
   let t=fora.length?(c.acao=='compras_comprado'?'Comprado: ':'Retirei da lista: ')+fora.join(', ')+'.':'';
   if(c.acao=='compras_comprado'&&c.valor>0){mm.ex.push({desc:'Compras: '+((fora.length?fora:c.itens||[]).join(', ')),v:c.valor,d:iso(n)});t+=' Descontei '+fmt(c.valor)+' das despesas.'}
   save();return falar((t+(nao.length?' Não estava na lista: '+nao.join(', ')+'.':'')).trim()||'Nada a retirar.')}
