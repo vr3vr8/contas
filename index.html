@@ -39,10 +39,12 @@ tr.sl td{background:#8881}
 .tabs button{padding:10px 2px;font-size:.85rem;background:var(--card);color:var(--ink);border:2px solid transparent}
 .tabs button.on{border-color:var(--ac);color:var(--ac);font-weight:700}
 .dt i.r{background:#2563eb}.dt i.t{background:#9333ea}.dt i.f{background:#0ea5e9}.dt i.fe{background:#dc2626}
-#out{min-height:1.4em;font-style:italic;margin:6px 0}
+.hud{background:var(--card);border-radius:14px;padding:4px 10px 8px;margin:8px 0;text-align:center}
+.hud canvas{width:100%;height:132px;display:block;cursor:pointer}
+#out{min-height:1.4em;font-style:italic;margin:2px 0}
 </style></head><body>
 <div class="top"><button onclick="mudar(-1)">‹</button><h2 id="mes"></h2><button onclick="mudar(1)">›</button></div>
-<div id="out">Toca no microfone e fala.</div>
+<div class="hud"><canvas id="orb" onclick="ouvir()"></canvas><div id="out">Toca no círculo ou no 🎤 e fala.</div></div>
 <div id="av"></div>
 <div class="c"><div class="g" id="cal"></div>
 <div class="lg" id="lg"></div></div>
@@ -193,9 +195,10 @@ function novaFixa(){const nome=prompt('Nome da despesa fixa:');if(!nome)return;c
 function delFixa(id){const f=S.fixos.find(x=>x.id==id);if(f&&confirm('Apagar a despesa fixa "'+f.nome+'" de todos os meses?')){S.fixos=S.fixos.filter(x=>x.id!=id);save();render()}}
 function rm(id){const e=S.eventos.find(x=>x.id==id);if(e&&confirm('Apagar "'+e.desc+'"?')){S.eventos=S.eventos.filter(x=>x.id!=id);save();render()}}
 let acum=null,pend=null,reabrir=false;
-function falar(x){if(acum){acum.push(x);return}out.textContent=x;
- const ab=()=>{if(reabrir){reabrir=false;ouvir()}};
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';u.onend=ab;speechSynthesis.speak(u)}catch(e){ab()}render()}
+function falar(x){if(acum){acum.push(x);return}out.textContent=x;est='falar';
+ const ab=()=>{est='idle';if(reabrir){reabrir=false;ouvir()}};
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';u.onend=ab;u.onerror=ab;u.onboundary=()=>{bump=1};speechSynthesis.speak(u)}catch(e){setTimeout(ab,Math.min(6000,x.length*55))}
+ setTimeout(()=>{if(est=='falar')est='idle'},x.length*90+2500);render()}
 function executar(r){const A=r.acoes||[r];acum=[];reabrir=false;
  for(const a of A){try{exec(a)}catch(e){acum.push('Houve um erro numa das ações.')}}
  const txt=acum.join(' ')||'Feito.';acum=null;falar(txt);
@@ -271,13 +274,38 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
   if(c.acao=='apagar_despesa'){mm.ex.splice(i,1);save();return falar('Apaguei a despesa '+x.desc+'.')}
   x.v=c.valor;save();return falar(x.desc+' corrigido para '+fmt(c.valor)+'.')}
  falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.')}
-async function enviar(txt){if(!txt)return;t.value='';ultimo=txt;out.textContent='A pensar…';
+async function enviar(txt){if(!txt)return;t.value='';ultimo=txt;est='pensar';out.textContent='A pensar…';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
  const p=pend;pend=null;
  try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p})});executar(await r.json())}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
- const r=new R();r.lang='pt-PT';r.onresult=e=>enviar(e.results[0][0].transcript);r.onerror=()=>{out.textContent='Não ouvi nada. Toca no 🎤 e tenta outra vez.'};r.start();out.textContent='A ouvir…'}
+ try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.stop()}catch(e){}}
+ const r=rec=new R();r.lang='pt-PT';r.interimResults=true;let fin=false;
+ r.onspeechstart=()=>{bump=1};r.onsoundstart=()=>{bump=.6};
+ r.onresult=e=>{const x=e.results[e.results.length-1];bump=1;if(x.isFinal){fin=true;enviar(x[0].transcript)}else out.textContent='“'+x[0].transcript+'”'};
+ r.onerror=()=>{est='idle';out.textContent='Não ouvi nada. Toca no círculo e tenta outra vez.'};
+ r.onend=()=>{if(!fin&&est=='ouvir')est='idle'};
+ r.start();est='ouvir';out.textContent='A ouvir…'}
+let est='idle',bump=0,rec=null,cor='#0f766e',fr=0,ph=0,aa=0;
+const cv=document.getElementById('orb'),cx=cv.getContext?cv.getContext('2d'):null;
+function medir(){const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;if(cx)cx.setTransform(r,0,0,r,0,0);cor=(getComputedStyle(document.documentElement).getPropertyValue('--ac')||'').trim()||cor}
+function pintar(t){requestAnimationFrame(pintar);if(!cx||(est=='idle'&&++fr%2))return;
+ const w=cv.clientWidth,h=cv.clientHeight,x=w/2,y=h/2,R=Math.min(w,h)*.24;if(++fr%120==0)medir();
+ ph+=est=='pensar'?.06:.025;
+ let a={idle:.08,ouvir:.3,pensar:.2,falar:.3}[est];
+ if(est=='falar')a+=(Math.sin(t/85)*.5+.5)*(Math.sin(t/210)*.5+.5)*.5+bump*.3;
+ if(est=='ouvir')a+=bump*.6;
+ bump*=.9;aa+=(Math.min(1,a)-aa)*.2;
+ cx.clearRect(0,0,w,h);
+ const g=cx.createRadialGradient(x,y,R*.1,x,y,R*(1.3+aa*.6));g.addColorStop(0,cor+'cc');g.addColorStop(1,cor+'00');
+ cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R*(1.3+aa*.6),0,7);cx.fill();
+ cx.strokeStyle=cor;cx.lineCap='round';cx.lineWidth=2.2;
+ for(let i=0;i<72;i++){const an=i/72*6.2832+ph*(est=='pensar'?2:.4),n=Math.sin(i*.9+ph*5)*.5+.5,l=3+aa*26*(.35+.65*n)*(est=='pensar'?(i%6<2?1:.15):1);
+  cx.globalAlpha=.35+.65*n;cx.beginPath();cx.moveTo(x+Math.cos(an)*R*1.15,y+Math.sin(an)*R*1.15);cx.lineTo(x+Math.cos(an)*(R*1.15+l),y+Math.sin(an)*(R*1.15+l));cx.stroke()}
+ cx.globalAlpha=1;cx.lineWidth=2;cx.beginPath();cx.arc(x,y,R*(1+aa*.12),0,7);cx.stroke();
+ cx.globalAlpha=.4;cx.lineWidth=1;cx.setLineDash([4,8]);cx.beginPath();cx.arc(x,y,R*1.75,ph,ph+5);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}
+addEventListener('resize',medir);medir();requestAnimationFrame(pintar);
 t.onkeydown=e=>{if(e.key=='Enter')enviar(t.value)};
 render();
 </script></body></html>
