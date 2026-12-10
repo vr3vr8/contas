@@ -171,7 +171,7 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
  const rows=dias.map(d=>{const c=calc(d),r=S.trab[d]||{},dt=new Date(d+'T12:00'),dw=dt.getDay(),fer=feriado(d)||r.tipo=='feriado',fds=dw==0||dw==6;
   const dots=(fer?'feriado':dw==6?'sab':dw==0?'dom':'')+'|'+(r.tipo=='ferias'?'fer':'')+'|'+(r.ini||r.fim||r.extra?'turno':'');
   const pd=dots.split('|').filter(Boolean).map(k=>'<i class="pd" style="background:var(--p-'+k+')"></i>').join('');
-  const q=r.tipo=='ferias'?'Férias':r.tipo=='folga'?'Folga':(r.ini||r.fim)?(r.ini||'?')+'–'+(r.fim||'?'):fer?'Feriado':'';
+  const q=r.tipo=='ferias'?'Férias':r.tipo=='folga'?'Folga':(r.ini||r.fim)?(r.ini||'?')+'–'+(r.fim||'?'):fer?'Feriado':dw==6?'Sábado':dw==0?'Domingo':'';
   const x=v=>v?fh(v):'';
   return'<tr class="'+(d==sel?'sl ':'')+(d==hojeI?'hojeT':'')+'" onclick="escolher(\''+d+'\')"><td>'+pad(dt.getDate())+'-'+AB[dw]+pd+'</td><td>'+q+(r.turno?' <small>'+esc(r.turno)+'</small>':'')+'</td><td>'+x(c.t50)+'</td><td>'+x(c.t75)+'</td><td>'+x(c.t100)+'</td></tr>'
   +((r.obs||d==sel)?'<tr><td colspan="5"><input class="ob" placeholder="observações" value="'+escA(r.obs||'')+'" onchange="setObs(\''+d+'\',this.value)" onclick="event.stopPropagation()"></td></tr>':'')}).join('');
