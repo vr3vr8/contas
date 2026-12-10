@@ -6,7 +6,14 @@
 :root{--bg:#eef1f4;--ink:#1b2a3a;--ac:#0f766e;--w:#b45309;--card:#fff;--p-desp:#b45309;--p-ent:#2563eb;--p-ag:var(--ac);--p-tar:#ca8a04;--p-turno:#9333ea;--p-fer:#0ea5e9;--p-feriado:#dc2626;--p-sab:#14b8a6;--p-dom:#ec4899}
 @media(prefers-color-scheme:dark){:root{--bg:#10171e;--ink:#e6edf3;--ac:#2dd4bf;--w:#fbbf24;--card:#19232d}}
 body{font-family:system-ui,sans-serif;margin:0;padding:12px 12px 120px;background:var(--bg);color:var(--ink);max-width:560px;margin-inline:auto}
-.top{display:flex;align-items:center;justify-content:space-between}
+.top{display:flex;align-items:center;margin-top:8px}
+.top h2{flex:1;text-align:center}
+.top .eye{margin-right:auto;font-size:1.3rem;padding:2px 10px;background:none}
+.bl{filter:blur(6px);display:inline-block;user-select:none}
+body.blur .mny{filter:blur(5px)}
+.lgc{width:20px;height:20px;padding:0;border:0;border-radius:50%;background:none;vertical-align:middle;margin-right:5px;-webkit-appearance:none;appearance:none}
+.lgc::-webkit-color-swatch-wrapper{padding:0}.lgc::-webkit-color-swatch{border:0;border-radius:50%}
+.lgc::-moz-color-swatch{border:0;border-radius:50%}
 .top h2{margin:0;text-transform:capitalize}
 .top button{background:none;color:var(--ink);font-size:1.6rem;padding:2px 14px}
 .c{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0}
@@ -72,8 +79,8 @@ input[type=color]{flex:none;width:44px;height:36px;padding:2px}
 .hud canvas{width:100%;height:150px;display:block;cursor:pointer}
 #out{min-height:1.4em;font-style:italic;margin:2px 0}
 </style></head><body>
-<div class="top"><button onclick="mudar(-1)">‹</button><h2 id="mes"></h2><button onclick="mudar(1)">›</button></div>
 <div class="hud"><canvas id="orb" onclick="ouvir()"></canvas><div id="out"></div><div class="ac2"><button id="anul" onclick="anular()" hidden>↩ Anular</button><button id="fl" onclick="falhas()" hidden></button></div></div>
+<div class="top"><button class="eye" id="eye" onclick="toggleBlur()" title="Esconder valores">👁</button><button onclick="mudar(-1)">‹</button><h2 id="mes"></h2><button onclick="mudar(1)">›</button></div>
 <div class="c"><div class="g" id="cal"></div>
 <div class="lg" id="lg"></div></div>
 <div class="tabs" id="tabs"><button data-t="fin" onclick="abrir('fin')">Finanças</button><button data-t="agenda" onclick="abrir('agenda')">Agenda</button><button data-t="trab" onclick="abrir('trab')">Trabalho</button><button data-t="compras" onclick="abrir('compras')">Compras</button></div>
@@ -178,9 +185,10 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
   const x=v=>v?fh(v):'';
   return'<tr class="'+(d==sel?'sl ':'')+(d==hojeI?'hojeT':'')+'" onclick="escolher(\''+d+'\')"><td>'+pad(dt.getDate())+'-'+AB[dw]+pd+'</td><td>'+q+(r.turno?' <small>'+esc(r.turno)+'</small>':'')+'</td><td>'+x(c.t50)+'</td><td>'+x(c.t75)+'</td><td>'+x(c.t100)+'</td></tr>'
   +((r.obs||d==sel)?'<tr><td colspan="5"><input class="ob" placeholder="observações" value="'+escA(r.obs||'')+'" onchange="setObs(\''+d+'\',this.value)" onclick="event.stopPropagation()"></td></tr>':'')}).join('');
- return'<div class="top"><button onclick="po--;render()">‹</button><b>'+fp(de)+' – '+fp(ate)+'</b><button onclick="po++;render()">›</button></div>'
+ return'<div class="top" style="justify-content:space-between"><button onclick="po--;render()">‹</button><b>'+fp(de)+' – '+fp(ate)+'</b><button onclick="po++;render()">›</button></div>'
  +'<table><tr><th>Total 50%</th><th>Total 75%</th><th>Total 100%</th></tr><tr><td><b>'+fh(R.t50)+'</b></td><td><b>'+fh(R.t75)+'</b></td><td><b>'+fh(R.t100)+'</b></td></tr></table>'
  +(R.fer?'<p>Férias: '+R.fer+' dias</p>':'')
+ +'<div class="ac"><button class="sec" onclick="abrirPDF(dadosHoras())">📄 PDF das horas</button><button class="sec" onclick="baixarCSV(dadosHoras())">⬇ CSV das horas</button></div>'
  +'<p class="lg">Turno normal '+tp.ini+'–'+tp.fim+'. Depois do turno conta a partir de '+CFG.tol+' min. Antes do turno só conta se picares mais de '+CFG.tol+' min antes, e nesse caso contam '+CFG.tol+' min. Aos fins de semana e feriados conta tudo, menos a pausa de '+CFG.pausa+' min se passar de '+(CFG.limiar/60)+' h.</p>'+dtit()
  +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="limpaDia()">Limpar</button></div>'
  +(CFG.turnos.length>1?'<div class="r"><span>Turno deste dia</span><select onchange="setTurnoDia(this.value)">'+CFG.turnos.map(t=>'<option'+(t.n==(rd.turno||CFG.padrao)?' selected':'')+'>'+esc(t.n)+'</option>').join('')+'</select></div>':'')
@@ -213,7 +221,9 @@ function abrir(t){tab=tab==t?null:t;render()}
 const LEG={fin:[['desp','despesa'],['ent','entrada']],agenda:[['ag','compromisso'],['tar','tarefa']],trab:[['turno','turno'],['fer','férias'],['feriado','feriado'],['sab','sábado'],['dom','domingo']]};
 function aplicarPontos(){const R=document.documentElement.style,P=S.cfg.pontos||{};for(const k of ['desp','ent','ag','tar','turno','fer','feriado','sab','dom']){if(P[k])R.setProperty('--p-'+k,P[k]);else R.removeProperty('--p-'+k)}
  const c=S.cfg.cav;if(c&&/^#[0-9a-f]{6}$/i.test(c)){const g=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));R.setProperty('--cav',c);R.setProperty('--onav',(.299*g[0]+.587*g[1]+.114*g[2])/255>.62?'#111':'#fff')}else{R.removeProperty('--cav');R.removeProperty('--onav')}}
-function legenda(){const L=LEG[tab];return L?L.map(([k,n])=>'<span class="lgi" onclick="corPonto(\''+k+'\')"><i style="background:var(--p-'+k+')"></i>'+n+'</span>').join(''):''}
+const corDe=k=>{let c=((S.cfg.pontos||{})[k]||getComputedStyle(document.documentElement).getPropertyValue('--p-'+k)||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+[1,2,3].map(i=>c[i]+c[i]).join('');return /^#[0-9a-f]{6}$/i.test(c)?c:'#888888'};
+function legenda(){const L=LEG[tab];return L?L.map(([k,n])=>'<span class="lgi"><input type="color" class="lgc" value="'+corDe(k)+'" onchange="setPonto(\''+k+'\',this.value)">'+n+'</span>').join(''):''}
+function setPonto(k,v){S.cfg.pontos=S.cfg.pontos||{};S.cfg.pontos[k]=v.toLowerCase();save();aplicarPontos();render()}
 function corPonto(k){const cur=((S.cfg.pontos||{})[k]||getComputedStyle(document.documentElement).getPropertyValue('--p-'+k)).trim(),i=document.createElement('input');
  i.type='color';i.value=hex(cur)?cur:'#888888';i.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(i);
  i.oninput=()=>document.documentElement.style.setProperty('--p-'+k,i.value);
@@ -287,7 +297,7 @@ function fatTexto(R,alvo){const F=fLista(R.ids),tol=fTol();
  if(R.ok){const df=R.sum-alvo;return'Precisas de '+F.length+(F.length==1?' fatura: ':' faturas: ')+F.map(fDesc).join(', ')+'. Dá '+fmt(R.sum)+(Math.abs(df)>=.005?', '+(df>0?'mais ':'menos ')+fmt(Math.abs(df))+' que os '+fmt(alvo):'')+'.'}
  const falta=alvo-R.sum;return(F.length?'Não dá para fechar '+fmt(alvo)+'. O mais perto são '+fmt(R.sum)+' com '+F.length+(F.length==1?' fatura':' faturas')+'. ':'Não dá para fechar '+fmt(alvo)+'. ')+'Falta uma fatura de cerca de '+fmt(falta)+' (entre '+fmt(Math.max(0,falta-tol))+' e '+fmt(falta+tol)+').'}
 function fatHTML(){const alvo=fAlvo(),P=fPend(),O=P.length?opcoesFat(alvo):[{ok:false,ids:[],sum:0}],R=O[fatSol%O.length],sel=new Set(R.ids),E=S.faturas.filter(f=>f.ent);
- const nin=(k,v)=>'<input class="nin" type="number" inputmode="decimal" step="0.01" value="'+v+'" onchange="setFat(\''+k+'\',this.value)">';
+ const nin=(k,v)=>'<input class="nin mny" type="number" inputmode="decimal" step="0.01" value="'+v+'" onchange="setFat(\''+k+'\',this.value)">';
  const linha=f=>'<div class="r'+(sel.has(f.id)?' fsel':'')+'"><span>'+(sel.has(f.id)?'✔ ':'')+dm(f.data)+(f.data.slice(0,4)!=String(new Date().getFullYear())?'/'+f.data.slice(2,4):'')+' '+esc(f.desc||'fatura')+'</span><span><button class="vb" onclick="editFat(\''+f.id+'\')">'+fmt(f.v)+'</button>'+btn("delFat('"+f.id+"')",'🗑️')+'</span></div>';
  const F=fLista(R.ids);
  return'<details'+(fatAberto?' open':'')+' ontoggle="fatAberto=this.open"><summary>🧾 Faturas da empresa</summary><p class="lg">Só para te orientares nas faturas a entregar. Não entram nas finanças.</p>'
@@ -299,6 +309,7 @@ function fatHTML(){const alvo=fAlvo(),P=fPend(),O=P.length?opcoesFat(alvo):[{ok:
    :'<p>'+esc(fatTexto(R,alvo))+'</p>')+'</div>':'')
  +'<p><b>Por entregar ('+P.length+')</b></p>'+(P.length?P.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(linha).join('')+'<div class="r"><b>Total por entregar</b><b class="sobra">'+fmt(P.reduce((q,f)=>q+f.v,0))+'</b></div>':'<div class="r"><span>Sem faturas. Diz: fatura de 23,40 gasóleo.</span></div>')
  +(E.length?'<div class="r"><span>Já entregues ('+E.length+')</span><span>'+fmt(E.reduce((q,f)=>q+f.v,0))+'</span></div>':'')
+ +(S.faturas.length?'<div class="ac"><button class="sec" onclick="abrirPDF(dadosFaturas())">📄 PDF das faturas</button><button class="sec" onclick="baixarCSV(dadosFaturas())">⬇ CSV das faturas</button></div>':'')
  +(E.length?'<div class="ac"><button class="sec" onclick="limpaEnt()">Limpar '+E.length+' entregues</button></div>':'')+'</details>'}
 function setFat(k,v){const n=parseFloat(String(v).replace(',','.'));if(isNaN(n)||n<0||(k=='fatAlvo'&&n==0))return render();S.cfg[k]=n;fatSol=0;save();render()}
 function addFatura(){const el=document.getElementById('fv'),fd=document.getElementById('fd'),x=pFat(el&&el.value);if(!x||!(x.v>0))return;const dt=x.data||(fd&&/^\d{4}-\d{2}-\d{2}$/.test(fd.value)?fd.value:iso(new Date()));S.faturas.push({id:uid(),v:x.v,desc:x.desc,data:dt>iso(new Date())?iso(new Date()):dt,ent:null});fatSol=0;fatAberto=true;save();render();const e2=document.getElementById('fv');if(e2)e2.focus()}
@@ -351,8 +362,9 @@ function itens3(onde,d){
   ...S.tarefas.filter(t=>!t.feita&&t.data&&(t.data==d||(d==hj&&t.data<hj))).map(t=>'tarefa: '+t.t+(t.hora?' '+hf(t.hora):'')+(t.data<hj?' (em atraso)':''))]}
 const res3=onde=>[0,1,2].map(o=>({r:DIAS3[o],it:itens3(onde,dia3(o))}));
 const semData=()=>S.tarefas.filter(t=>!t.feita&&!t.data);
-function avHTML(onde){const sem=onde=='agenda'?semData():[];
- return'<div class="av"><b>'+(onde=='fin'?'Finanças':'Agenda')+'</b>'+res3(onde).map(x=>'<div>'+x.r+(x.it.length?' tens: '+x.it.map(esc).join(', ')+'.':' não tens nada.')+'</div>').join('')+(sem.length?'<div>Tarefas sem data: '+sem.map(t=>esc(t.t)).join(', ')+'.</div>':'')+'</div>'}
+const rot=d=>{const w=new Date(d+'T12:00').toLocaleDateString('pt-PT',{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1)+' '+dm(d)};
+function avHTML(onde){const hj=dia3(0),um=sel&&sel!=hj,R=um?[{r:rot(sel),it:itens3(onde,sel)}]:res3(onde),sem=(!um&&onde=='agenda')?semData():[],v=um&&sel<hj?['tiveste','não tiveste nada']:['tens','não tens nada'];
+ return'<div class="av"><b>'+(onde=='fin'?'Finanças':'Agenda')+(um?' · dia escolhido':'')+'</b>'+R.map(x=>'<div>'+x.r+(x.it.length?' '+v[0]+': '+x.it.map(esc).join(', ')+'.':' '+v[1]+'.')+'</div>').join('')+(sem.length?'<div>Tarefas sem data: '+sem.map(t=>esc(t.t)).join(', ')+'.</div>':'')+'</div>'}
 function fala3(onde){const sem=onde=='agenda'?semData():[];
  return(onde=='fin'?'Em finanças. ':'Na agenda. ')+res3(onde).map(x=>x.r+(x.it.length?' tens '+x.it.join(', ')+'.':' não tens nada.')).join(' ')+(sem.length?' Tens ainda '+sem.length+(sem.length==1?' tarefa sem data: ':' tarefas sem data: ')+sem.map(t=>t.t).join(', ')+'.':'')}
 function setCor(v){S.cfg.cor=v=='padrao'?null:v;save();aplicarCores();render()}
@@ -376,7 +388,30 @@ function editPreco(i){const k=Object.keys(S.cfg.precos||{})[i];if(!k)return;cons
 function delPreco(i){const k=Object.keys(S.cfg.precos||{})[i];if(k&&confirm('Deixar de pôr despesa automática em "'+k+'"?')){delete S.cfg.precos[k];save();render()}}
 function novoPreco(){const n=(prompt('Nome do compromisso (ex.: barbeiro):')||'').trim(),v=num(prompt('Valor (€):')||'');if(n&&v>0){guardaPreco(n,v);aplicaPreco(n);save();render()}}
 function addRec(){if(!sel)return;const d=prompt('Descrição da entrada:','entrada');if(!d)return;const v=num(prompt('Valor (€):'));if(!(v>=0))return;M(sel.slice(0,7)).rec.push({desc:d,v,d:sel});save();render()}
-function render(){const n=new Date(),hj=new Date(n.getFullYear(),n.getMonth(),n.getDate()),a=vy,m=vm,k=key(a,m),mm=M(k),L=lista(a,m),s=sobra(a,m);
+const dMY=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+function dadosHoras(){const[de,ate]=periodo(po),R=resumo(de,ate),AB=['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
+ const linhas=rng(de,ate).map(d=>{const c=calc(d),r=S.trab[d]||{},dt=new Date(d+'T12:00'),dw=dt.getDay(),fer=feriado(d)||r.tipo=='feriado';
+  const q=r.tipo=='ferias'?'Férias':r.tipo=='folga'?'Folga':(r.ini||r.fim)?(r.ini||'?')+'–'+(r.fim||'?'):fer?'Feriado':dw==6?'Sábado':dw==0?'Domingo':'';
+  return[pad(dt.getDate())+'/'+pad(dt.getMonth()+1)+' '+AB[dw],q,c.t50?fh(c.t50):'',c.t75?fh(c.t75):'',c.t100?fh(c.t100):'',r.obs||'']});
+ return{titulo:'Horas extra: '+dMY(de)+' a '+dMY(ate),sub:R.fer?'Dias de férias: '+R.fer:'',cab:['Dia','Picagem','50%','75%','100%','Observações'],linhas,tot:['Total','',fh(R.t50),fh(R.t75),fh(R.t100),''],nome:'horas-extra_'+de+'_'+ate}}
+function dadosFaturas(){const P=S.faturas.filter(f=>!f.ent).sort((a,b)=>a.data.localeCompare(b.data)),E=S.faturas.filter(f=>f.ent).sort((a,b)=>a.data.localeCompare(b.data)),m=v=>v.toFixed(2).replace('.',',');
+ const linhas=[...P.map(f=>[dMY(f.data),f.desc||'fatura',m(f.v),'Por entregar']),...E.map(f=>[dMY(f.data),f.desc||'fatura',m(f.v),'Entregue em '+dMY(f.ent)])];
+ return{titulo:'Faturas da empresa (em €)',sub:'Por entregar: '+P.length+' · Entregues: '+E.length,cab:['Data','Descrição','Valor (€)','Estado'],linhas,tot:['Total por entregar','',m(P.reduce((q,f)=>q+f.v,0)),''],nome:'faturas_'+iso(new Date())}}
+function htmlTabela(D){const e=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ return'<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(D.titulo)+'</title><style>body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}tr.t td{font-weight:bold;background:#f3f3f3}@media print{.np{display:none}}</style></head><body><h1>'+e(D.titulo)+'</h1>'+(D.sub?'<p>'+e(D.sub)+'</p>':'')+'<p class="np"><button onclick="window.print()">Imprimir / Guardar como PDF</button></p><table><tr>'+D.cab.map(h=>'<th>'+e(h)+'</th>').join('')+'</tr>'+D.linhas.map(l=>'<tr>'+l.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+'<tr class="t">'+D.tot.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr></table></body></html>'}
+function abrirPDF(D){const h=htmlTabela(D),w=window.open('','_blank');
+ if(w){w.document.open();w.document.write(h);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},600)}else baixar(D.nome+'.html',h,'text/html')}
+function csvTxt(D){const q=x=>'"'+String(x).replace(/"/g,'""')+'"';return'\ufeff'+[D.cab,...D.linhas,D.tot].map(l=>l.map(q).join(';')).join('\r\n')}
+async function baixarCSV(D){const t=csvTxt(D);try{const f=new File([t],D.nome+'.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:D.titulo});return}}catch(e){if(e&&e.name=='AbortError')return}baixar(D.nome+'.csv',t,'text/csv')}
+function baixar(nome,t,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:tipo+';charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function toggleBlur(){S.cfg.blur=!S.cfg.blur;save();render()}
+function desfocar(){document.body.classList.toggle('blur',!!S.cfg.blur);const e=document.getElementById('eye');if(e)e.textContent=S.cfg.blur?'🙈':'👁';if(!S.cfg.blur){document.querySelectorAll('.bl').forEach(x=>x.replaceWith(document.createTextNode(x.textContent)));return}
+ const re=/\d[\d.]*,\d{2}\s?€/g;
+ for(const id of ['out','av','res','det','lg']){const root=document.getElementById(id);if(!root)continue;const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(tw.nextNode())L.push(tw.currentNode);
+  L.forEach(nd=>{const t=nd.nodeValue;if(!nd.parentNode||(nd.parentNode.classList&&nd.parentNode.classList.contains('bl'))||!/\d[\d.]*,\d{2}\s?€/.test(t))return;
+   const f=document.createDocumentFragment();let last=0;t.replace(re,(m,o)=>{f.append(t.slice(last,o));const sp=document.createElement('span');sp.className='bl';sp.textContent=m;f.append(sp);last=o+m.length;return m});f.append(t.slice(last));nd.parentNode.replaceChild(f,nd)})}}
+function render(){render0();desfocar()}
+function render0(){const n=new Date(),hj=new Date(n.getFullYear(),n.getMonth(),n.getDate()),a=vy,m=vm,k=key(a,m),mm=M(k),L=lista(a,m),s=sobra(a,m);
  {const nm=new Date(a,m,1).toLocaleDateString('pt-PT',{month:'long'});mes.textContent=nm.charAt(0).toUpperCase()+nm.slice(1)+' '+a}
  av.innerHTML=(tab=='fin'||tab=='agenda')?avHTML(tab):'';
  const dias=new Date(a,m+1,0).getDate(),off=(new Date(a,m,1).getDay()+6)%7;
@@ -588,6 +623,9 @@ function pintar(t){requestAnimationFrame(pintar);if(!cx||!gr||(est=='idle'&&++fr
  cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
 addEventListener('resize',medir);medir();requestAnimationFrame(pintar);
 t.onkeydown=e=>{if(e.key=='Enter')enviar(t.value)};
+(function(){const el=document.getElementById('cal').parentNode;let x0=0,y0=0,t0=0;el.style.touchAction='pan-y';
+ el.addEventListener('touchstart',e=>{const q=e.touches[0];x0=q.clientX;y0=q.clientY;t0=Date.now()},{passive:true});
+ el.addEventListener('touchend',e=>{const q=e.changedTouches[0],dx=q.clientX-x0,dy=q.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<800)mudar(dx<0?1:-1)},{passive:true})})();
 if((S.falhas||[]).length){fl.hidden=false;fl.textContent='📋 '+S.falhas.length}
 aplicarCores();if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{aplicarCores();render()})}catch(e){}
 render();
