@@ -194,7 +194,7 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
  +fatHTML()+pdfRow()+defTrab()}
 function pdfRow(){return'<div class="ac" style="justify-content:space-between"><button class="sec" onclick="abrirPDF(dadosHoras())">📄 PDF das horas</button><button class="sec" onclick="abrirPDF(dadosFaturas())">📄 PDF das faturas</button></div>'}
 function defTrab(){const nr=(l,k,v,st)=>'<div class="r"><span>'+l+'</span><input type="number" '+(st||'')+' value="'+v+'" onchange="setCfg(\''+k+'\',this.value)"></div>';
- return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turno normal '+turnoDe({}).ini+'–'+turnoDe({}).fim+' (pausa de '+CFG.pausa+' min). Antes do turno só conta se picares '+CFG.tol+' min antes ou mais, e nesse caso contam '+CFG.tol+' min. Depois do turno contam só blocos completos de '+CFG.tol+' min. Aos fins de semana e feriados conta tudo, menos a pausa se passar de '+(CFG.limiar/60)+' h.</p><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
+ return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turno normal '+turnoDe({}).ini+'–'+turnoDe({}).fim+' (pausa de '+CFG.pausa+' min). Antes e depois do turno contam só blocos completos de '+CFG.tol+' min (ex.: picar 62 min antes conta 60). Aos fins de semana e feriados conta tudo, menos a pausa se passar de '+(CFG.limiar/60)+' h.</p><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
  +CFG.turnos.map((t,i)=>'<div class="tr2"><div class="tr2a"><button class="xb" title="turno padrão" onclick="padraoTurno('+i+')">'+(t.n==CFG.padrao?'★':'☆')+'</button><input value="'+escA(t.n)+'" onchange="setTurno('+i+',\'n\',this.value)">'+(CFG.turnos.length>1?'<button class="xb" onclick="delTurno('+i+')">🗑</button>':'')+'</div><div class="tr2b"><input type="time" value="'+t.ini+'" onchange="setTurno('+i+',\'ini\',this.value)"><span>–</span><input type="time" value="'+t.fim+'" onchange="setTurno('+i+',\'fim\',this.value)"></div></div>').join('')
  +'<div class="ac"><button onclick="novoTurno()">+ turno</button></div>'
  +nr('Pausa (min)','pausa',CFG.pausa)+nr('Pausa se passar de (horas)','limiar',CFG.limiar/60,'step="0.5"').replace("setCfg('limiar',this.value)","setCfg('limiar',this.value*60)")
@@ -249,7 +249,7 @@ function calc(d){const r=S.trab[d]||{},dow=new Date(d+'T12:00').getDay(),fer=fer
  let ot=r.extra||0;
  if(r.ini&&r.fim){const T0=turnoDe(r),I=mn(T0.ini);let F=mn(T0.fim);if(F<=I)F+=1440;let i=mn(r.ini),f=mn(r.fim);
   if(F>1440&&i<I-720)i+=1440;if(f<=i&&F>1440)f+=1440;const span=f-i;
-  if(span>0&&span<=1440){if(esp)ot+=span-(span>CFG.limiar?CFG.pausa:0);else{const a=Math.max(0,I-i),b=Math.max(0,f-F);ot+=(a>=CFG.tol?CFG.tol:0)+(b>=CFG.tol?Math.floor(b/CFG.tol)*CFG.tol:0)}}}
+  if(span>0&&span<=1440){if(esp)ot+=span-(span>CFG.limiar?CFG.pausa:0);else{const a=Math.max(0,I-i),b=Math.max(0,f-F);ot+=(a>=CFG.tol?Math.floor(a/CFG.tol)*CFG.tol:0)+(b>=CFG.tol?Math.floor(b/CFG.tol)*CFG.tol:0)}}}
  return{ot,t50:Math.min(ot,60),t75:Math.min(Math.max(ot-60,0),60),t100:Math.max(ot-120,0),fer,tipo:r.tipo}}
 function periodo(o){const n=new Date(),d1=CFG.pi,d2=CFG.pf,dim=(y,m)=>new Date(y,m+1,0).getDate();let m=n.getMonth()+o;if(n.getDate()<d1)m--;
  const a=new Date(n.getFullYear(),m,Math.min(d1,dim(n.getFullYear(),m))),e=new Date(n.getFullYear(),d2>=d1?m:m+1,1);e.setDate(Math.min(d2,dim(e.getFullYear(),e.getMonth())));return[iso(a),iso(e)]}
