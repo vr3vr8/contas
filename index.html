@@ -11,9 +11,8 @@ body{font-family:system-ui,sans-serif;margin:0;padding:12px 12px 120px;backgroun
 .top .eye{margin-right:auto;font-size:1.3rem;padding:2px 10px;background:none}
 .bl{filter:blur(6px);display:inline-block;user-select:none}
 body.blur .mny{filter:blur(5px)}
-.lgc{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:none;vertical-align:middle;margin-right:4px;-webkit-appearance:none;appearance:none}
-.lgc::-webkit-color-swatch-wrapper{padding:0}.lgc::-webkit-color-swatch{border:0;border-radius:50%}
-.lgc::-moz-color-swatch{border:0;border-radius:50%}
+.lgd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.lgc{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer;-webkit-appearance:none;appearance:none}
 .top h2{margin:0;text-transform:capitalize}
 .top button{background:none;color:var(--ink);font-size:1.6rem;padding:2px 14px}
 .c{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0}
@@ -64,7 +63,7 @@ input[type=color]{flex:none;width:44px;height:36px;padding:2px}
 .it .nm{flex:1;min-width:0;cursor:pointer}
 .vb{background:none;color:var(--ink);font-size:1rem;font-weight:700;padding:2px 6px;border:0}
 .sl2{display:inline-block;min-width:38px;text-align:center;flex:none}
-.lgi{cursor:pointer;margin-right:8px;white-space:nowrap;display:inline-block;padding:8px 3px}
+.lgi{cursor:pointer;margin-right:8px;white-space:nowrap;display:inline-block;padding:8px 3px;position:relative}
 .lgi i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 .dgo{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px;vertical-align:middle}
 .tn{border-bottom:1px solid #8883;padding:4px 0}
@@ -188,10 +187,11 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
  return'<div class="top" style="justify-content:space-between"><button onclick="po--;render()">‹</button><b>'+fp(de)+' – '+fp(ate)+'</b><button onclick="po++;render()">›</button></div>'
  +'<table><tr><th>Total 50%</th><th>Total 75%</th><th>Total 100%</th></tr><tr><td><b>'+fh(R.t50)+'</b></td><td><b>'+fh(R.t75)+'</b></td><td><b>'+fh(R.t100)+'</b></td></tr></table>'
  +(R.fer?'<p>Férias: '+R.fer+' dias</p>':'')
+ +'<table class="dias"><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'
  +dtit()
  +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="limpaDia()">Limpar</button></div>'
  +(CFG.turnos.length>1?'<div class="r"><span>Turno deste dia</span><select onchange="setTurnoDia(this.value)">'+CFG.turnos.map(t=>'<option'+(t.n==(rd.turno||CFG.padrao)?' selected':'')+'>'+esc(t.n)+'</option>').join('')+'</select></div>':'')
- +'<table><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'+fatHTML()+pdfRow()+defTrab()}
+ +fatHTML()+pdfRow()+defTrab()}
 function pdfRow(){return'<div class="ac" style="justify-content:space-between"><button class="sec" onclick="abrirPDF(dadosHoras())">📄 PDF das horas</button><button class="sec" onclick="abrirPDF(dadosFaturas())">📄 PDF das faturas</button></div>'}
 function defTrab(){const nr=(l,k,v,st)=>'<div class="r"><span>'+l+'</span><input type="number" '+(st||'')+' value="'+v+'" onchange="setCfg(\''+k+'\',this.value)"></div>';
  return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turno normal '+turnoDe({}).ini+'–'+turnoDe({}).fim+' (pausa de '+CFG.pausa+' min). Antes do turno só conta se picares '+CFG.tol+' min antes ou mais, e nesse caso contam '+CFG.tol+' min. Depois do turno contam só blocos completos de '+CFG.tol+' min. Aos fins de semana e feriados conta tudo, menos a pausa se passar de '+(CFG.limiar/60)+' h.</p><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
@@ -222,7 +222,7 @@ const LEG={fin:[['desp','despesa'],['ent','entrada']],agenda:[['ag','compromisso
 function aplicarPontos(){const R=document.documentElement.style,P=S.cfg.pontos||{};for(const k of ['desp','ent','ag','tar','turno','fer','feriado','sab','dom']){if(P[k])R.setProperty('--p-'+k,P[k]);else R.removeProperty('--p-'+k)}
  const c=S.cfg.cav;if(c&&/^#[0-9a-f]{6}$/i.test(c)){const g=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));R.setProperty('--cav',c);R.setProperty('--onav',(.299*g[0]+.587*g[1]+.114*g[2])/255>.62?'#111':'#fff')}else{R.removeProperty('--cav');R.removeProperty('--onav')}}
 const corDe=k=>{let c=((S.cfg.pontos||{})[k]||getComputedStyle(document.documentElement).getPropertyValue('--p-'+k)||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+[1,2,3].map(i=>c[i]+c[i]).join('');return /^#[0-9a-f]{6}$/i.test(c)?c:'#888888'};
-function legenda(){const L=LEG[tab];return L?L.map(([k,n])=>'<label class="lgi"><input type="color" class="lgc" value="'+corDe(k)+'" onchange="setPonto(\''+k+'\',this.value)">'+n+'</label>').join(''):''}
+function legenda(){const L=LEG[tab];return L?L.map(([k,n])=>'<label class="lgi"><i class="lgd" style="background:'+corDe(k)+'"></i><input type="color" class="lgc" value="'+corDe(k)+'" onchange="setPonto(\''+k+'\',this.value)">'+n+'</label>').join(''):''}
 function setPonto(k,v){S.cfg.pontos=S.cfg.pontos||{};S.cfg.pontos[k]=v.toLowerCase();save();aplicarPontos();render()}
 function corPonto(k){const cur=((S.cfg.pontos||{})[k]||getComputedStyle(document.documentElement).getPropertyValue('--p-'+k)).trim(),i=document.createElement('input');
  i.type='color';i.value=hex(cur)?cur:'#888888';i.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(i);
@@ -575,16 +575,16 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
   if(c.acao=='apagar_despesa'){mm.ex.splice(i,1);save();return falar('Apaguei a despesa '+x.desc+'.')}
   x.v=c.valor;save();return falar(x.desc+' corrigido para '+fmt(c.valor)+'.')}
  falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.')}
-async function enviar(txt){if(!txt)return;t.value='';ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
+async function enviar(txt,alts){if(!txt)return;t.value='';ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
  const p=pend;pend=null;
- try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist})});const jr=await r.json();if(jr.uso)usoIA(jr.uso);executar(jr)}
+ try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)})});const jr=await r.json();if(jr.uso)usoIA(jr.uso);executar(jr)}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
  try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.stop()}catch(e){}}
- const r=rec=new R();r.lang='pt-PT';r.interimResults=true;let fin=false;
+ const r=rec=new R();r.lang='pt-PT';r.interimResults=true;r.maxAlternatives=3;let fin=false;
  r.onspeechstart=()=>{bump=1};r.onsoundstart=()=>{bump=.6};
- r.onresult=e=>{const x=e.results[e.results.length-1];bump=1;if(x.isFinal){fin=true;enviar(x[0].transcript)}else out.textContent='“'+x[0].transcript+'”'};
+ r.onresult=e=>{const x=e.results[e.results.length-1];bump=1;if(x.isFinal){fin=true;enviar(x[0].transcript,[...x].map(a=>a.transcript))}else out.textContent='“'+x[0].transcript+'”'};
  r.onerror=()=>{est='idle';out.textContent='Não ouvi nada. Toca no círculo e tenta outra vez.'};
  r.onend=()=>{if(!fin&&est=='ouvir')est='idle'};
  r.start();est='ouvir';out.textContent='A ouvir…'}
@@ -653,6 +653,12 @@ function pintar(t){requestAnimationFrame(pintar);if(!cx||!gr||(est=='idle'&&++fr
  cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
 addEventListener('resize',medir);medir();requestAnimationFrame(pintar);
 t.onkeydown=e=>{if(e.key=='Enter')enviar(t.value)};
+function mudarPeriodo(n){po+=n;const[a,b]=periodo(po),h=iso(new Date());sel=(h>=a&&h<=b)?h:a;render()}
+(function(){let x0=0,y0=0,t0=0,alvo=null;const R=document.getElementById('res'),D=document.getElementById('det');R.style.touchAction='pan-y';D.style.touchAction='pan-y';
+ const ini=e=>{const q=e.touches[0];x0=q.clientX;y0=q.clientY;t0=Date.now();alvo=e.target};
+ const fim=(ok,fn)=>e=>{const q=e.changedTouches[0],dx=q.clientX-x0,dy=q.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<800&&ok(alvo))fn(dx<0?1:-1)};
+ R.addEventListener('touchstart',ini,{passive:true});R.addEventListener('touchend',fim(()=>tab=='fin',n=>mudar(n)),{passive:true});
+ D.addEventListener('touchstart',ini,{passive:true});D.addEventListener('touchend',fim(t=>tab=='trab'&&t&&t.closest&&t.closest('table.dias'),n=>mudarPeriodo(n)),{passive:true})})();
 (function(){const el=document.getElementById('cal').parentNode;let x0=0,y0=0,t0=0;el.style.touchAction='pan-y';
  el.addEventListener('touchstart',e=>{const q=e.touches[0];x0=q.clientX;y0=q.clientY;t0=Date.now()},{passive:true});
  el.addEventListener('touchend',e=>{const q=e.changedTouches[0],dx=q.clientX-x0,dy=q.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<800)mudar(dx<0?1:-1)},{passive:true})})();
