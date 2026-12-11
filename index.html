@@ -11,7 +11,7 @@ body{font-family:system-ui,sans-serif;margin:0;padding:12px 12px 120px;backgroun
 .top .eye{margin-right:auto;font-size:1.3rem;padding:2px 10px;background:none}
 .bl{filter:blur(6px);display:inline-block;user-select:none}
 body.blur .mny{filter:blur(5px)}
-.lgc{width:20px;height:20px;padding:0;border:0;border-radius:50%;background:none;vertical-align:middle;margin-right:5px;-webkit-appearance:none;appearance:none}
+.lgc{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:none;vertical-align:middle;margin-right:4px;-webkit-appearance:none;appearance:none}
 .lgc::-webkit-color-swatch-wrapper{padding:0}.lgc::-webkit-color-swatch{border:0;border-radius:50%}
 .lgc::-moz-color-swatch{border:0;border-radius:50%}
 .top h2{margin:0;text-transform:capitalize}
@@ -64,7 +64,7 @@ input[type=color]{flex:none;width:44px;height:36px;padding:2px}
 .it .nm{flex:1;min-width:0;cursor:pointer}
 .vb{background:none;color:var(--ink);font-size:1rem;font-weight:700;padding:2px 6px;border:0}
 .sl2{display:inline-block;min-width:38px;text-align:center;flex:none}
-.lgi{cursor:pointer;margin-right:12px;white-space:nowrap}
+.lgi{cursor:pointer;margin-right:8px;white-space:nowrap;display:inline-block;padding:8px 3px}
 .lgi i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 .dgo{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px;vertical-align:middle}
 .tn{border-bottom:1px solid #8883;padding:4px 0}
@@ -188,13 +188,13 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
  return'<div class="top" style="justify-content:space-between"><button onclick="po--;render()">‹</button><b>'+fp(de)+' – '+fp(ate)+'</b><button onclick="po++;render()">›</button></div>'
  +'<table><tr><th>Total 50%</th><th>Total 75%</th><th>Total 100%</th></tr><tr><td><b>'+fh(R.t50)+'</b></td><td><b>'+fh(R.t75)+'</b></td><td><b>'+fh(R.t100)+'</b></td></tr></table>'
  +(R.fer?'<p>Férias: '+R.fer+' dias</p>':'')
- +'<div class="ac"><button class="sec" onclick="abrirPDF(dadosHoras())">📄 PDF das horas</button><button class="sec" onclick="baixarCSV(dadosHoras())">⬇ CSV das horas</button></div>'
- +'<p class="lg">Turno normal '+tp.ini+'–'+tp.fim+'. Depois do turno conta a partir de '+CFG.tol+' min. Antes do turno só conta se picares mais de '+CFG.tol+' min antes, e nesse caso contam '+CFG.tol+' min. Aos fins de semana e feriados conta tudo, menos a pausa de '+CFG.pausa+' min se passar de '+(CFG.limiar/60)+' h.</p>'+dtit()
+ +dtit()
  +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="limpaDia()">Limpar</button></div>'
  +(CFG.turnos.length>1?'<div class="r"><span>Turno deste dia</span><select onchange="setTurnoDia(this.value)">'+CFG.turnos.map(t=>'<option'+(t.n==(rd.turno||CFG.padrao)?' selected':'')+'>'+esc(t.n)+'</option>').join('')+'</select></div>':'')
- +fatHTML()+'<table><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'+defTrab()}
+ +'<table><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'+fatHTML()+pdfRow()+defTrab()}
+function pdfRow(){return'<div class="ac" style="justify-content:space-between"><button class="sec" onclick="abrirPDF(dadosHoras())">📄 PDF das horas</button><button class="sec" onclick="abrirPDF(dadosFaturas())">📄 PDF das faturas</button></div>'}
 function defTrab(){const nr=(l,k,v,st)=>'<div class="r"><span>'+l+'</span><input type="number" '+(st||'')+' value="'+v+'" onchange="setCfg(\''+k+'\',this.value)"></div>';
- return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
+ return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turno normal '+turnoDe({}).ini+'–'+turnoDe({}).fim+' (pausa de '+CFG.pausa+' min). Antes do turno só conta se picares '+CFG.tol+' min antes ou mais, e nesse caso contam '+CFG.tol+' min. Depois do turno contam só blocos completos de '+CFG.tol+' min. Aos fins de semana e feriados conta tudo, menos a pausa se passar de '+(CFG.limiar/60)+' h.</p><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
  +CFG.turnos.map((t,i)=>'<div class="tr2"><div class="tr2a"><button class="xb" title="turno padrão" onclick="padraoTurno('+i+')">'+(t.n==CFG.padrao?'★':'☆')+'</button><input value="'+escA(t.n)+'" onchange="setTurno('+i+',\'n\',this.value)">'+(CFG.turnos.length>1?'<button class="xb" onclick="delTurno('+i+')">🗑</button>':'')+'</div><div class="tr2b"><input type="time" value="'+t.ini+'" onchange="setTurno('+i+',\'ini\',this.value)"><span>–</span><input type="time" value="'+t.fim+'" onchange="setTurno('+i+',\'fim\',this.value)"></div></div>').join('')
  +'<div class="ac"><button onclick="novoTurno()">+ turno</button></div>'
  +nr('Pausa (min)','pausa',CFG.pausa)+nr('Pausa se passar de (horas)','limiar',CFG.limiar/60,'step="0.5"').replace("setCfg('limiar',this.value)","setCfg('limiar',this.value*60)")
@@ -222,7 +222,7 @@ const LEG={fin:[['desp','despesa'],['ent','entrada']],agenda:[['ag','compromisso
 function aplicarPontos(){const R=document.documentElement.style,P=S.cfg.pontos||{};for(const k of ['desp','ent','ag','tar','turno','fer','feriado','sab','dom']){if(P[k])R.setProperty('--p-'+k,P[k]);else R.removeProperty('--p-'+k)}
  const c=S.cfg.cav;if(c&&/^#[0-9a-f]{6}$/i.test(c)){const g=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));R.setProperty('--cav',c);R.setProperty('--onav',(.299*g[0]+.587*g[1]+.114*g[2])/255>.62?'#111':'#fff')}else{R.removeProperty('--cav');R.removeProperty('--onav')}}
 const corDe=k=>{let c=((S.cfg.pontos||{})[k]||getComputedStyle(document.documentElement).getPropertyValue('--p-'+k)||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+[1,2,3].map(i=>c[i]+c[i]).join('');return /^#[0-9a-f]{6}$/i.test(c)?c:'#888888'};
-function legenda(){const L=LEG[tab];return L?L.map(([k,n])=>'<span class="lgi"><input type="color" class="lgc" value="'+corDe(k)+'" onchange="setPonto(\''+k+'\',this.value)">'+n+'</span>').join(''):''}
+function legenda(){const L=LEG[tab];return L?L.map(([k,n])=>'<label class="lgi"><input type="color" class="lgc" value="'+corDe(k)+'" onchange="setPonto(\''+k+'\',this.value)">'+n+'</label>').join(''):''}
 function setPonto(k,v){S.cfg.pontos=S.cfg.pontos||{};S.cfg.pontos[k]=v.toLowerCase();save();aplicarPontos();render()}
 function corPonto(k){const cur=((S.cfg.pontos||{})[k]||getComputedStyle(document.documentElement).getPropertyValue('--p-'+k)).trim(),i=document.createElement('input');
  i.type='color';i.value=hex(cur)?cur:'#888888';i.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(i);
@@ -249,7 +249,7 @@ function calc(d){const r=S.trab[d]||{},dow=new Date(d+'T12:00').getDay(),fer=fer
  let ot=r.extra||0;
  if(r.ini&&r.fim){const T0=turnoDe(r),I=mn(T0.ini);let F=mn(T0.fim);if(F<=I)F+=1440;let i=mn(r.ini),f=mn(r.fim);
   if(F>1440&&i<I-720)i+=1440;if(f<=i&&F>1440)f+=1440;const span=f-i;
-  if(span>0&&span<=1440){if(esp)ot+=span-(span>CFG.limiar?CFG.pausa:0);else{const a=Math.max(0,I-i),b=Math.max(0,f-F);ot+=(a>CFG.tol?CFG.tol:0)+(b>=CFG.tol?b:0)}}}
+  if(span>0&&span<=1440){if(esp)ot+=span-(span>CFG.limiar?CFG.pausa:0);else{const a=Math.max(0,I-i),b=Math.max(0,f-F);ot+=(a>=CFG.tol?CFG.tol:0)+(b>=CFG.tol?Math.floor(b/CFG.tol)*CFG.tol:0)}}}
  return{ot,t50:Math.min(ot,60),t75:Math.min(Math.max(ot-60,0),60),t100:Math.max(ot-120,0),fer,tipo:r.tipo}}
 function periodo(o){const n=new Date(),d1=CFG.pi,d2=CFG.pf,dim=(y,m)=>new Date(y,m+1,0).getDate();let m=n.getMonth()+o;if(n.getDate()<d1)m--;
  const a=new Date(n.getFullYear(),m,Math.min(d1,dim(n.getFullYear(),m))),e=new Date(n.getFullYear(),d2>=d1?m:m+1,1);e.setDate(Math.min(d2,dim(e.getFullYear(),e.getMonth())));return[iso(a),iso(e)]}
@@ -302,20 +302,40 @@ function fatHTML(){const alvo=fAlvo(),P=fPend(),O=P.length?opcoesFat(alvo):[{ok:
  const F=fLista(R.ids);
  return'<details'+(fatAberto?' open':'')+' ontoggle="fatAberto=this.open"><summary>🧾 Faturas da empresa</summary><p class="lg">Só para te orientares nas faturas a entregar. Não entram nas finanças.</p>'
  +'<div class="r"><span>Valor a entregar (€)</span>'+nin('fatAlvo',alvo)+'</div><div class="r"><span>Margem (± €)</span>'+nin('fatTol',fTol())+'</div>'
+ +'<div class="r"><span>Mês da entrega</span><select onchange="fatMes=this.value;fatSol=0;render()">'+[-1,0,1,2,3,4].map(n=>{const k=somaMes(iso(new Date()).slice(0,7),n);return'<option value="'+k+'"'+(k==mesEnt()?' selected':'')+'>'+mesNome(k)+'</option>'}).join('')+'</select></div>'
  +'<div class="r"><input id="fv" placeholder="nova fatura: valor e descrição (ex.: 23,40 gasóleo)" onkeydown="if(event.key==\'Enter\')addFatura()"><button onclick="addFatura()">+</button></div>'
  +'<div class="r"><span>Data da fatura <span class="lg">(vazio = hoje; ou escreve 5/11 no texto)</span></span><input id="fd" type="date" max="'+iso(new Date())+'" style="flex:none;width:150px"></div>'
  +(P.length?'<div class="fres"><b>'+(R.ok?'✔ Para entregar '+fmt(alvo):'⚠ Faltam faturas para '+fmt(alvo))+'</b>'
   +(R.ok?F.map(f=>'<div class="r"><span>Fatura de '+fmt(f.v)+(f.desc?' · '+esc(f.desc):'')+'</span></div>').join('')+'<div class="r"><b>Soma</b><b>'+fmt(R.sum)+' ('+(R.sum-alvo>=0?'+':'')+fmt(R.sum-alvo)+')</b></div><div class="ac"><button onclick="entregarFat()">✓ Entreguei estas</button>'+(O.length>1?'<button class="sec" onclick="fatSol++;render()">Outra combinação ('+(fatSol%O.length+1)+'/'+O.length+')</button>':'')+'</div>'
    :'<p>'+esc(fatTexto(R,alvo))+'</p>')+'</div>':'')
+ +(P.length?'<div class="ac"><button class="sec" onclick="fatPlano=!fatPlano;render()">'+(fatPlano?'Esconder plano':'📅 Planear por meses')+'</button></div>'+(fatPlano?planoHTML(alvo):''):'')
  +'<p><b>Por entregar ('+P.length+')</b></p>'+(P.length?P.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(linha).join('')+'<div class="r"><b>Total por entregar</b><b class="sobra">'+fmt(P.reduce((q,f)=>q+f.v,0))+'</b></div>':'<div class="r"><span>Sem faturas. Diz: fatura de 23,40 gasóleo.</span></div>')
- +(E.length?'<div class="r"><span>Já entregues ('+E.length+')</span><span>'+fmt(E.reduce((q,f)=>q+f.v,0))+'</span></div>':'')
- +(S.faturas.length?'<div class="ac"><button class="sec" onclick="abrirPDF(dadosFaturas())">📄 PDF das faturas</button><button class="sec" onclick="baixarCSV(dadosFaturas())">⬇ CSV das faturas</button></div>':'')
- +(E.length?'<div class="ac"><button class="sec" onclick="limpaEnt()">Limpar '+E.length+' entregues</button></div>':'')+'</details>'}
+ +historicoHTML()+'</details>'}
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const mesNome=k=>MESES[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const somaMes=(k,n)=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+let fatMes=null,fatPlano=false;
+const mesEnt=()=>fatMes||iso(new Date()).slice(0,7);
+function mesDe(m){const k=iso(new Date()).slice(0,7),cm=+k.slice(5,7);let y=+k.slice(0,4);if(m-cm<-6)y++;if(m-cm>6)y--;return y+'-'+pad(m)}
+function planoFat(alvo,k0){const pool=fPend().slice().sort((a,b)=>a.data.localeCompare(b.data)),G=[];let m=0;
+ while(pool.length&&m<12){const r=solFat(alvo,pool);
+  if(r.ok){G.push({mes:somaMes(k0,m),ids:r.ids,sum:r.sum,ok:true});const q=new Set(r.ids);for(let i=pool.length-1;i>=0;i--)if(q.has(pool[i].id))pool.splice(i,1);m++}
+  else{G.push({mes:somaMes(k0,m),ids:pool.map(f=>f.id),sum:pool.reduce((t,f)=>t+f.v,0),ok:false});break}}
+ return G}
+function planoHTML(alvo){const G=planoFat(alvo,mesEnt());if(!G.length)return'<p>Sem faturas por entregar.</p>';
+ return G.map((g,i)=>{const F=fLista(g.ids);return'<div class="fres"><b>'+mesNome(g.mes)+' · '+fmt(g.sum)+(g.ok?' ✔':' (resto)')+'</b>'+F.map(f=>'<div class="r"><span>'+dm(f.data)+' '+esc(f.desc||'fatura')+'</span><b>'+fmt(f.v)+'</b></div>').join('')
+  +(g.ok?'<div class="ac"><button onclick="entregarGrupo('+i+')">✓ Entregar em '+MESES[+g.mes.slice(5,7)-1]+'</button></div>':'<p class="lg">'+(g.sum<alvo-fTol()?'Faltam cerca de '+fmt(alvo-g.sum)+' para fechar '+fmt(alvo)+'.':'Não fecha certo com estas faturas.')+'</p>')+'</div>'}).join('')}
+function entregarGrupo(i){const g=planoFat(fAlvo(),mesEnt())[i];if(!g||!g.ok)return;const F=fLista(g.ids);if(!confirm('Marcar '+F.length+' faturas ('+fmt(g.sum)+') como entregues em '+mesNome(g.mes)+'?'))return;F.forEach(f=>{f.ent=iso(new Date());f.mes=g.mes});fatSol=0;save();render()}
+const porMes=()=>{const M2={};S.faturas.filter(f=>f.ent).forEach(f=>{const k=f.mes||f.ent.slice(0,7);(M2[k]=M2[k]||[]).push(f)});return M2};
+function historicoHTML(){const M2=porMes(),K=Object.keys(M2).sort().reverse();if(!K.length)return'';
+ return'<p><b>Entregas por mês</b></p>'+K.map(k=>{const A=M2[k].sort((a,b)=>a.data.localeCompare(b.data));
+  return'<details><summary>'+mesNome(k)+' · '+A.length+(A.length==1?' fatura':' faturas')+' · '+fmt(A.reduce((q,f)=>q+f.v,0))+'</summary>'+A.map(f=>'<div class="r"><span>'+dm(f.data)+' '+esc(f.desc||'fatura')+'</span><b>'+fmt(f.v)+'</b></div>').join('')+'<div class="ac"><button class="sec" onclick="reporMes(\''+k+'\')">↩ Repor como por entregar</button></div></details>'}).join('')}
+function reporMes(k){const A=porMes()[k]||[];if(A.length&&confirm('Repor '+A.length+' faturas de '+mesNome(k)+' como por entregar?')){A.forEach(f=>{f.ent=null;delete f.mes});fatSol=0;save();render()}}
 function setFat(k,v){const n=parseFloat(String(v).replace(',','.'));if(isNaN(n)||n<0||(k=='fatAlvo'&&n==0))return render();S.cfg[k]=n;fatSol=0;save();render()}
 function addFatura(){const el=document.getElementById('fv'),fd=document.getElementById('fd'),x=pFat(el&&el.value);if(!x||!(x.v>0))return;const dt=x.data||(fd&&/^\d{4}-\d{2}-\d{2}$/.test(fd.value)?fd.value:iso(new Date()));S.faturas.push({id:uid(),v:x.v,desc:x.desc,data:dt>iso(new Date())?iso(new Date()):dt,ent:null});fatSol=0;fatAberto=true;save();render();const e2=document.getElementById('fv');if(e2)e2.focus()}
 function editFat(id){const f=S.faturas.find(x=>x.id==id);if(!f)return;const v=prompt('Valor da fatura (€):',f.v);if(v===null)return;const n=num(v);if(!(n>0))return;const d=prompt('Descrição:',f.desc||'');const dt=prompt('Data (dd/mm ou dd/mm/aaaa):',f.data.slice(8)+'/'+f.data.slice(5,7)+'/'+f.data.slice(0,4));f.v=n;if(d!==null)f.desc=d.trim();const m=dt&&/^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?$/.exec(dt.trim());if(m){const x=pData3(m[1],m[2],m[3]);if(x<=iso(new Date()))f.data=x}fatSol=0;save();render()}
 function delFat(id){const f=S.faturas.find(x=>x.id==id);if(f&&confirm('Apagar a fatura de '+fmt(f.v)+'?')){S.faturas=S.faturas.filter(x=>x!==f);fatSol=0;save();render()}}
-function entregarFat(){const O=opcoesFat(fAlvo()),R=O[fatSol%O.length];if(!R.ok||!R.ids.length)return;const F=fLista(R.ids);if(!confirm('Marcar '+F.length+' faturas ('+fmt(R.sum)+') como entregues?'))return;F.forEach(f=>f.ent=iso(new Date()));fatSol=0;save();render()}
+function entregarFat(){const O=opcoesFat(fAlvo()),R=O[fatSol%O.length];if(!R.ok||!R.ids.length)return;const F=fLista(R.ids);if(!confirm('Marcar '+F.length+' faturas ('+fmt(R.sum)+') como entregues em '+mesNome(mesEnt())+'?'))return;F.forEach(f=>{f.ent=iso(new Date());f.mes=mesEnt()});fatSol=0;save();render()}
 function limpaEnt(){if(confirm('Apagar as faturas já entregues?')){S.faturas=S.faturas.filter(f=>!f.ent);save();render()}}
 function pItem(t){t=(t||'').trim();const m=/^(.*?\S)[\s:,-]+(\d+(?:[.,]\d+)?)\s*(?:€|euros?)?$/i.exec(t);return m&&m[1]?{item:m[1].trim(),preco:num(m[2])}:{item:t,preco:null}}
 function addC(id){const l=S.listas.find(x=>x.id==id);if(!l)return;const p=pItem(prompt('Adicionar a '+l.nome+' (podes escrever o preço no fim, ex.: tomates 2,50):'));if(p.item){l.itens.push({id:uid(),item:p.item,preco:p.preco>0?p.preco:null});save();render()}}
@@ -350,7 +370,7 @@ function coresHTML(){const c=S.cfg,dk=escuro(),act=c.cor||'padrao',tema=c.tema||
  +'<button class="sw'+(act=='padrao'?' on':'')+'" style="background:'+PAL.turquesa[dk?1:0]+'" title="padrão" onclick="setCor(\'padrao\')">↺</button></div>'
  +'<div class="r" style="align-items:center"><span>Escolher cor (RGB)</span><input type="color" value="'+(hex(act)?act:'#3b82f6')+'" onchange="novaCor(this.value)"></div>'
  +'<div class="r" style="align-items:center"><span>Cor do aviso dos 3 dias</span><span><input type="color" value="'+(S.cfg.cav||'#b45309')+'" onchange="setCav(this.value)"> <button class="sec" onclick="setCav(null)">↺</button></span></div>'
- +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+'</div></details>'}
+ +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+'</div>'+usoHTML()+'</details>'}
 function setCav(h){S.cfg.cav=h?h.toLowerCase():null;save();aplicarPontos();render()}
 const DIAS3=['Hoje','Amanhã','Depois de amanhã'];
 const dia3=o=>{const n=new Date();return iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()+o))};
@@ -367,6 +387,8 @@ function avHTML(onde){const hj=dia3(0),um=sel&&sel!=hj,R=um?[{r:rot(sel),it:iten
  return'<div class="av"><b>'+(onde=='fin'?'Finanças':'Agenda')+(um?' · dia escolhido':'')+'</b>'+R.map(x=>'<div>'+x.r+(x.it.length?' '+v[0]+': '+x.it.map(esc).join(', ')+'.':' '+v[1]+'.')+'</div>').join('')+(sem.length?'<div>Tarefas sem data: '+sem.map(t=>esc(t.t)).join(', ')+'.</div>':'')+'</div>'}
 function fala3(onde){const sem=onde=='agenda'?semData():[];
  return(onde=='fin'?'Em finanças. ':'Na agenda. ')+res3(onde).map(x=>x.r+(x.it.length?' tens '+x.it.join(', ')+'.':' não tens nada.')).join(' ')+(sem.length?' Tens ainda '+sem.length+(sem.length==1?' tarefa sem data: ':' tarefas sem data: ')+sem.map(t=>t.t).join(', ')+'.':'')}
+function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;save()}
+const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
 function setCor(v){S.cfg.cor=v=='padrao'?null:v;save();aplicarCores();render()}
 function novaCor(h){h=h.toLowerCase();const a=slots().filter(x=>x!=h);a.unshift(h);S.cfg.cores=a.slice(0,7);S.cfg.cor=h;save();aplicarCores();render()}
 function setTema(t){S.cfg.tema=t;save();aplicarCores();render()}
@@ -394,14 +416,16 @@ function dadosHoras(){const[de,ate]=periodo(po),R=resumo(de,ate),AB=['Dom','Seg'
   const q=r.tipo=='ferias'?'Férias':r.tipo=='folga'?'Folga':(r.ini||r.fim)?(r.ini||'?')+'–'+(r.fim||'?'):fer?'Feriado':dw==6?'Sábado':dw==0?'Domingo':'';
   return[pad(dt.getDate())+'/'+pad(dt.getMonth()+1)+' '+AB[dw],q,c.t50?fh(c.t50):'',c.t75?fh(c.t75):'',c.t100?fh(c.t100):'',r.obs||'']});
  return{titulo:'Horas extra: '+dMY(de)+' a '+dMY(ate),sub:R.fer?'Dias de férias: '+R.fer:'',cab:['Dia','Picagem','50%','75%','100%','Observações'],linhas,tot:['Total','',fh(R.t50),fh(R.t75),fh(R.t100),''],nome:'horas-extra_'+de+'_'+ate}}
-function dadosFaturas(){const P=S.faturas.filter(f=>!f.ent).sort((a,b)=>a.data.localeCompare(b.data)),E=S.faturas.filter(f=>f.ent).sort((a,b)=>a.data.localeCompare(b.data)),m=v=>v.toFixed(2).replace('.',',');
- const linhas=[...P.map(f=>[dMY(f.data),f.desc||'fatura',m(f.v),'Por entregar']),...E.map(f=>[dMY(f.data),f.desc||'fatura',m(f.v),'Entregue em '+dMY(f.ent)])];
- return{titulo:'Faturas da empresa (em €)',sub:'Por entregar: '+P.length+' · Entregues: '+E.length,cab:['Data','Descrição','Valor (€)','Estado'],linhas,tot:['Total por entregar','',m(P.reduce((q,f)=>q+f.v,0)),''],nome:'faturas_'+iso(new Date())}}
+function dadosFaturas(){const m=v=>v.toFixed(2).replace('.',','),P=S.faturas.filter(f=>!f.ent).sort((a,b)=>a.data.localeCompare(b.data)),M2=porMes();
+ const lin=A=>A.sort((a,b)=>a.data.localeCompare(b.data)).map(f=>[dMY(f.data),f.desc||'fatura',m(f.v)]),soma=A=>A.reduce((q,f)=>q+f.v,0);
+ const linhas=[{sec:'Por entregar ('+P.length+')'},...lin(P),{tot:['Total por entregar','',m(soma(P))]}];
+ Object.keys(M2).sort().reverse().forEach(k=>{linhas.push({sec:'Entregues em '+mesNome(k)},...lin(M2[k]),{tot:['Total '+mesNome(k),'',m(soma(M2[k]))]})});
+ return{titulo:'Faturas da empresa',sub:'Valores em €',cab:['Data','Descrição','Valor (€)'],linhas,tot:[],nome:'faturas_'+iso(new Date())}}
 function htmlTabela(D){const e=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
- return'<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(D.titulo)+'</title><style>body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}tr.t td{font-weight:bold;background:#f3f3f3}@media print{.np{display:none}}</style></head><body><h1>'+e(D.titulo)+'</h1>'+(D.sub?'<p>'+e(D.sub)+'</p>':'')+'<p class="np"><button onclick="window.print()">Imprimir / Guardar como PDF</button></p><table><tr>'+D.cab.map(h=>'<th>'+e(h)+'</th>').join('')+'</tr>'+D.linhas.map(l=>'<tr>'+l.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+'<tr class="t">'+D.tot.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr></table></body></html>'}
+ return'<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(D.titulo)+'</title><style>body{font-family:Arial,sans-serif;margin:16px;color:#111}h1{font-size:18px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}tr.t td{font-weight:bold;background:#f3f3f3}tr.s td{font-weight:bold;background:#dde7f5;padding-top:8px}@media print{.np{display:none}}</style></head><body><h1>'+e(D.titulo)+'</h1>'+(D.sub?'<p>'+e(D.sub)+'</p>':'')+'<p class="np"><button onclick="window.print()">Imprimir / Guardar como PDF</button></p><table><tr>'+D.cab.map(h=>'<th>'+e(h)+'</th>').join('')+'</tr>'+D.linhas.map(l=>Array.isArray(l)?'<tr>'+l.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>':l.sec?'<tr class="s"><td colspan="'+D.cab.length+'">'+e(l.sec)+'</td></tr>':'<tr class="t">'+l.tot.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+(D.tot&&D.tot.length?'<tr class="t">'+D.tot.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>':'')+'</table></body></html>'}
 function abrirPDF(D){const h=htmlTabela(D),w=window.open('','_blank');
  if(w){w.document.open();w.document.write(h);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},600)}else baixar(D.nome+'.html',h,'text/html')}
-function csvTxt(D){const q=x=>'"'+String(x).replace(/"/g,'""')+'"';return'\ufeff'+[D.cab,...D.linhas,D.tot].map(l=>l.map(q).join(';')).join('\r\n')}
+function csvTxt(D){const q=x=>'"'+String(x).replace(/"/g,'""')+'"';return'\ufeff'+[D.cab,...D.linhas,D.tot||[]].map(l=>(Array.isArray(l)?l:l.sec?[l.sec]:l.tot).map(q).join(';')).join('\r\n')}
 async function baixarCSV(D){const t=csvTxt(D);try{const f=new File([t],D.nome+'.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:D.titulo});return}}catch(e){if(e&&e.name=='AbortError')return}baixar(D.nome+'.csv',t,'text/csv')}
 function baixar(nome,t,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:tipo+';charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 function toggleBlur(){S.cfg.blur=!S.cfg.blur;save();render()}
@@ -477,7 +501,7 @@ function consulta(c){const n=new Date(),h=iso(n);let de=c.de,ate=c.ate;const o=c
 
 const dl=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k);vy=a;vm=m;sel=iso(n);
- const TM={fatura:'trab',faturas_calc:'trab',faturas_entregues:'trab',fatura_apagar:'trab',ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',pagar_fixa:'fin',tarefa:'agenda',tarefa_feita:'agenda',tarefa_apagar:'agenda',evento_preco:'agenda',compras_preco:'compras',compras_finalizar:'compras',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',evento_valor:'agenda',agenda:'agenda',horas:'trab',horario:'trab',turno_dia:'trab',folha_datas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
+ const TM={faturas_plano:'trab',faturas_historico:'trab',fatura:'trab',faturas_calc:'trab',faturas_entregues:'trab',fatura_apagar:'trab',ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',pagar_fixa:'fin',tarefa:'agenda',tarefa_feita:'agenda',tarefa_apagar:'agenda',evento_preco:'agenda',compras_preco:'compras',compras_finalizar:'compras',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',evento_valor:'agenda',agenda:'agenda',horas:'trab',horario:'trab',turno_dia:'trab',folha_datas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
  if(TM[c.acao])tab=TM[c.acao];if(c.acao=='consulta')tab={despesas:'fin',sobra:'fin',ordenado:'fin',agenda:'agenda',livres:'agenda',tarefas:'agenda',horas:'trab',compras:'compras'}[c.o_que]||tab;
  if(c.acao=='ordenado'){mm.ord=c.valor;save();return falar('Ordenado de '+fmt(c.valor)+' registado.')}
  if(c.acao=='despesa'){const dt=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')?c.data:iso(n);M(dt.slice(0,7)).ex.push({desc:c.desc||'despesa',v:c.valor,d:dt});save();vy=+dt.slice(0,4);vm=+dt.slice(5,7)-1;sel=dt;
@@ -530,7 +554,13 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='evento_valor'){const E=S.eventos.filter(e=>norm(e.desc).includes(norm(c.desc||''))&&e.data>=iso(n)).sort((x,y)=>x.data.localeCompare(y.data));if(!E.length)return falar('Não encontrei esse compromisso.');E[0].valor=c.valor>0?c.valor:null;save();irPara(E[0].data);return falar(c.valor>0?E[0].desc+': despesa de '+fmt(c.valor)+' a '+fp(E[0].data)+'.':'Tirei o custo de '+E[0].desc+'.')}
  if(c.acao=='fatura'&&c.valor>0){const dtf=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')&&c.data<=iso(n)?c.data:iso(n);S.faturas.push({id:uid(),v:c.valor,desc:c.desc||'',data:dtf,ent:null});fatSol=0;fatAberto=true;save();const P=fPend();return falar('Fatura de '+fmt(c.valor)+(c.desc?' ('+c.desc+')':'')+(dtf!=iso(n)?' com data de '+fp(dtf):'')+' guardada, só no Trabalho. Tens '+P.length+' por entregar, no total '+fmt(P.reduce((q,f)=>q+f.v,0))+'.')}
  if(c.acao=='faturas_calc'){const alvo=c.alvo>0?c.alvo:fAlvo();S.cfg.fatAlvo=alvo;fatSol=0;fatAberto=true;save();return falar(fatTexto(opcoesFat(alvo)[0],alvo))}
- if(c.acao=='faturas_entregues'){const alvo=fAlvo(),R=opcoesFat(alvo)[0];if(!R.ok||!R.ids.length)return falar('Não tenho uma combinação para marcar como entregue. Diz primeiro o valor a entregar.');const F=fLista(R.ids);F.forEach(f=>f.ent=iso(n));fatSol=0;fatAberto=true;save();return falar('Marquei '+F.length+(F.length==1?' fatura':' faturas')+' como entregues, no total de '+fmt(R.sum)+'.')}
+ if(c.acao=='faturas_entregues'){const alvo=fAlvo(),R=opcoesFat(alvo)[0];if(!R.ok||!R.ids.length)return falar('Não tenho uma combinação para marcar como entregue. Diz primeiro o valor a entregar.');
+  let k=mesEnt();if(c.mes>=1&&c.mes<=12)k=mesDe(c.mes);else if(c.meses_a_frente>0)k=somaMes(iso(n).slice(0,7),c.meses_a_frente);
+  const F=fLista(R.ids);F.forEach(f=>{f.ent=iso(n);f.mes=k});fatSol=0;fatAberto=true;save();return falar('Marquei '+F.length+(F.length==1?' fatura':' faturas')+' como entregues em '+mesNome(k)+', no total de '+fmt(R.sum)+'.')}
+ if(c.acao=='faturas_plano'){const alvo=c.alvo>0?c.alvo:fAlvo();if(c.alvo>0)S.cfg.fatAlvo=alvo;fatPlano=true;fatAberto=true;fatSol=0;save();const G=planoFat(alvo,mesEnt());
+  return falar(G.length?'Plano de entregas de '+fmt(alvo)+' por mês. '+G.map(g=>mesNome(g.mes)+': '+g.ids.length+(g.ids.length==1?' fatura':' faturas')+', '+fmt(g.sum)+(g.ok?'':' (resto, não fecha)')).join('. ')+'.':'Não tens faturas por entregar.')}
+ if(c.acao=='faturas_historico'){const M2=porMes();let K=Object.keys(M2).sort().reverse();if(c.mes>=1&&c.mes<=12)K=K.filter(k=>k==mesDe(c.mes));K=K.slice(0,6);
+  return falar(K.length?'Entregas: '+K.map(k=>mesNome(k)+', '+M2[k].length+(M2[k].length==1?' fatura':' faturas')+', '+fmt(M2[k].reduce((q,f)=>q+f.v,0))).join('. ')+'.':'Ainda não há faturas entregues'+(c.mes?' nesse mês':'')+'.')}
  if(c.acao=='fatura_apagar'&&c.valor>0){const f=fPend().find(x=>Math.round(x.v*100)==Math.round(c.valor*100));if(!f)return falar('Não encontrei uma fatura de '+fmt(c.valor)+'.');S.faturas=S.faturas.filter(x=>x!==f);fatSol=0;save();return falar('Apaguei a fatura de '+fmt(f.v)+'.')}
  if(c.acao=='resumo3'){const o=c.onde=='fin'||c.onde=='agenda'?[c.onde]:['agenda','fin'];tab=o[0];return falar(o.map(fala3).join(' '))}
  if(c.acao=='consulta')return consulta(c);
@@ -548,7 +578,7 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
 async function enviar(txt){if(!txt)return;t.value='';ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
  const p=pend;pend=null;
- try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist})});executar(await r.json())}
+ try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist})});const jr=await r.json();if(jr.uso)usoIA(jr.uso);executar(jr)}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
  try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.stop()}catch(e){}}
