@@ -48,6 +48,9 @@ tr.sl td{background:#8881}
 .sw{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid transparent}
 .sw.on{border-color:var(--ink)}
 .sec{background:none;color:var(--ink);border:1px solid #8886}
+.tabs.sub{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.tabs.sub button{flex:1 1 auto;min-width:84px;font-size:.9rem;padding:9px 8px}
+.tabs.sub .plus{flex:0 0 44px;min-width:44px;font-size:1.2rem}
 .fres{border:1px solid var(--ac);border-radius:10px;padding:8px 10px;margin:8px 0}
 .fsel{background:#8882;border-radius:6px}
 .pd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:4px;vertical-align:middle}
@@ -177,8 +180,11 @@ function editRec(i){const k=key(vy,vm),x=M(k).rec[i];if(!x)return;const d=prompt
 function delRec(i){const k=key(vy,vm),x=M(k).rec[i];if(x&&confirm('Apagar a entrada "'+x.desc+'" ('+fmt(x.v)+')?')){M(k).rec.splice(i,1);save();render()}}
 function detFin(L,mm){const hj=iso(new Date()),D=movs(L,mm).filter(x=>x.d==sel),R=mm.rec.map((x,i)=>[x,i]).filter(([x])=>x.d==sel);
  return dtit()+((D.length||R.length)?'<div class="dl">'+D.map(x=>itDesp(x,hj)).join('')+'</div>'+R.map(([x,i])=>rowR(x,i)).join(''):'<div class="r"><span>Sem movimentos</span></div>')+'<div class="ac"><button onclick="addDesp()">− despesa</button><button onclick="addRec()">+ entrada</button></div>'}
+let agSub='comp';
 function detAg(){const h=iso(new Date()),E=S.eventos.filter(e=>e.data>=h&&e.data<=iso(new Date(Date.now()+30*864e5))).sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora)),D=S.eventos.filter(e=>e.data==sel);
- return dtit()+(D.length?D.map(evRow).join(''):'<div class="r"><span>Dia livre</span></div>')+'<div class="ac"><button onclick="addEv()">+ compromisso</button></div>'+(E.length?'<p><b>Próximos 30 dias</b></p>'+E.map(evRow).join(''):'')+tarefasHTML()+precosHTML()+coresHTML()}
+ const bar='<div class="tabs sub"><button class="'+(agSub=='comp'?'on':'')+'" onclick="agSub=\'comp\';render()">Compromissos</button><button class="'+(agSub=='tar'?'on':'')+'" onclick="agSub=\'tar\';render()">Tarefas</button></div>';
+ const corpo=agSub=='comp'?dtit()+(D.length?D.map(evRow).join(''):'<div class="r"><span>Dia livre</span></div>')+(E.length?'<p><b>Próximos 30 dias</b></p>'+E.map(evRow).join(''):'')+'<div class="ac"><button onclick="addEv()">+ compromisso</button></div>':tarefasHTML();
+ return bar+corpo+precosHTML()+coresHTML()}
 let cfgAberto=false;
 function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),tp=turnoDe({}),rd=S.trab[sel]||{};
  const AB=['Dom','Seg','Ter','Qua','Qui','Sex','Sab'],hojeI=iso(new Date());
@@ -194,7 +200,7 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
  +saldosHTML()
  +'<table class="dias"><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'
  +dtit()
- +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="faltaDia()">Falta</button><button onclick="faltaHoras()">Faltei (h)</button><button onclick="limpaDia()">Limpar</button></div>'
+ +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="faltaDia()">Falta</button><button onclick="faltaHoras()">Faltei (h)</button><button onclick="limpaDia()">Limpar</button><button class="sec" onclick="bancoAj()">± banco</button><button class="sec" onclick="abrirDef()">⚙ saldos</button></div>'
  +(CFG.turnos.length>1?'<div class="r"><span>Turno deste dia</span><select onchange="setTurnoDia(this.value)">'+CFG.turnos.map(t=>'<option'+(t.n==(rd.turno||CFG.padrao)?' selected':'')+'>'+esc(t.n)+'</option>').join('')+'</select></div>':'')
  +fatHTML()+pdfRow()+defTrab()}
 function pdfRow(){return'<div class="ac" style="justify-content:space-between"><button class="sec" onclick="abrirPDF(dadosHoras())">📄 PDF das horas</button><button class="sec" onclick="abrirPDF(dadosFaturas())">📄 PDF das faturas</button></div>'}
@@ -209,7 +215,7 @@ function feriasAno(y){const T=S.cfg.feriasTotal==null||S.cfg.feriasTotal===''?nu
  return{total:T,us,fl,rest:T==null?null:T-us-fl}}
 function saldosHTML(){const b=bancoSaldo(),Y=String(new Date().getFullYear()),F=feriasAno(Y);
  return'<table><tr><th>Banco de horas</th><th>Férias '+Y+'</th><th>Faltas</th></tr><tr><td'+(b!=null&&b<0?' style="color:#dc2626"':'')+'><b>'+(b==null?'—':(b>0?'+':'')+fhs(b))+'</b></td><td><b>'+(F.total==null?'—':F.rest+' de '+F.total)+'</b>'+(F.total==null?'':' <small>(usados '+F.us+')</small>')+'</td><td><b>'+F.fl+'</b></td></tr></table>'
- +'<div class="ac"><button class="sec" onclick="bancoAj()">± banco</button><button class="sec" onclick="abrirDef()">⚙ saldos</button></div>'}
+ }
 function bancoDef(){const v=pH(prompt('Quantas horas tens agora no banco de horas? (ex.: 12 ou 12:30)'));if(v===null)return;setBanco(v);render()}
 function bancoAj(){const v=pH(prompt('Horas a acrescentar ao banco (com - para tirar), ex.: 2 ou -1:30'));if(v===null||v===0)return;addBanco(v);render()}
 function abrirDef(){cfgAberto=true;render();setTimeout(()=>{const e=[...document.querySelectorAll('#det details')].pop();if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}
@@ -230,12 +236,16 @@ function novoTurno(){const n=(prompt('Nome do turno (ex.: Tarde):')||'').trim();
 function setCfg(k,v){const n=Number(v);if(!(n>=0))return;if((k=='pi'||k=='pf')&&!(n>=1&&n<=31))return;S.cfg[k]=Math.round(n);if(k=='pi'||k=='pf')po=0;save();render()}
 function setTurnoDia(v){if(!sel)return;const o=T(sel);if(v==CFG.padrao)delete o.turno;else o.turno=v;limpo();save();render()}
 const totL=l=>l.itens.reduce((q,x)=>q+(x.preco>0?x.preco:0),0);
-function detCompras(){return'<p class="lg">🔴 urgente · 🟡 normal · 🟢 pode esperar (toca na bolinha para mudar)</p>'+(S.listas.length?S.listas.map(l=>{const T0=totL(l),sp=l.itens.filter(x=>!(x.preco>0)).length;
- return'<p><b>'+esc(l.nome)+'</b>'+(l.itens.some(x=>x.prio==1)?' <small>'+l.itens.filter(x=>x.prio==1).length+' 🔴 urgente</small>':'')+' <button class="xb" onclick="delLista(\''+l.id+'\')">apagar lista</button></p>'
+let listaSel=null;
+function escolherLista(id){listaSel=id;render()}
+function detCompras(){const Ls=S.listas;if(!Ls.length)return'<div class="r"><span>Sem listas. Diz: cria uma lista de compras para o Continente.</span></div><div class="ac"><button onclick="novaLista()">+ lista</button></div>';
+ if(!Ls.some(x=>x.id==listaSel))listaSel=Ls[0].id;const l=Ls.find(x=>x.id==listaSel),T0=totL(l),sp=l.itens.filter(x=>!(x.preco>0)).length;
+ return'<div class="tabs sub">'+Ls.map(x=>'<button class="'+(x.id==listaSel?'on':'')+'" onclick="escolherLista(\''+x.id+'\')">'+esc(x.nome)+(x.itens.some(i=>i.prio==1)?' 🔴':'')+'</button>').join('')+'<button class="plus" onclick="novaLista()" title="Nova lista">+</button></div>'
+ +'<p class="lg">🔴 urgente · 🟡 normal · 🟢 pode esperar (toca na bolinha para mudar)</p>'
+ +'<p><b>'+esc(l.nome)+'</b> <small>'+l.itens.length+(l.itens.length==1?' item':' itens')+'</small> <button class="xb" onclick="delLista(\''+l.id+'\')">apagar lista</button></p>'
  +(l.itens.length?l.itens.slice().sort((x,y)=>(x.prio||2)-(y.prio||2)).map(c=>'<div class="r"><span>'+btn("cicloPrio('"+l.id+"','"+c.id+"')",PRI[c.prio||2])+esc(c.item)+'</span><span><button class="vb" onclick="setPreco(\''+l.id+'\',\''+c.id+'\')">'+(c.preco>0?fmt(c.preco):'+ preço')+'</button>'+btn("comprado('"+l.id+"','"+c.id+"')",'✓')+btn("delC('"+l.id+"','"+c.id+"')",'✕')+'</span></div>').join(''):'<div class="r"><span>Vazia</span></div>')
  +(T0>0?'<div class="r"><span><b>Total</b>'+(sp?' <small>('+sp+' sem preço)</small>':'')+'</span><b>'+fmt(T0)+'</b></div>':'')
- +'<div class="ac"><button onclick="addC(\''+l.id+'\')">+ item</button>'+(T0>0?'<button onclick="comprarLista(\''+l.id+'\')">🛒 Comprada</button>':'')+'</div>'}).join(''):'<div class="r"><span>Sem listas. Diz: cria uma lista de compras para o Continente.</span></div>')
- +'<div class="ac"><button onclick="novaLista()">+ lista</button></div>'}
+ +'<div class="ac"><button onclick="addC(\''+l.id+'\')">+ item</button>'+(T0>0?'<button onclick="comprarLista(\''+l.id+'\')">🛒 Comprada</button>':'')+'</div>'}
 function fim(L,mm){det.innerHTML=tab=='fin'?detFin(L,mm):tab=='agenda'?detAg():tab=='trab'?detTrab():tab=='compras'?detCompras():'';
  if(tab=='fin')res.innerHTML=resFin(L,mm);det.hidden=!tab;res.hidden=tab!='fin';if(tab!='fin'&&tab!='agenda')av.innerHTML='';
  lg.innerHTML=legenda()||(tab?'':'Escolhe uma secção em baixo.');
@@ -306,7 +316,7 @@ function setObs(d,v){const o=T(d);if(v.trim())o.obs=v.trim();else delete o.obs;l
 const uid=()=>Date.now()+Math.random().toString(36).slice(2,6);
 const achaLista=n=>S.listas.find(l=>norm(l.nome)==norm(n))||S.listas.find(l=>norm(l.nome).includes(norm(n))||norm(n).includes(norm(l.nome)));
 function listaDe(n,criar){let l=n?achaLista(n):(S.listas.length==1?S.listas[0]:S.listas.find(x=>norm(x.nome)=='geral'));if(!l&&criar){l={id:uid(),nome:n||'Geral',itens:[]};S.listas.push(l)}return l}
-function novaLista(){const n=prompt('Nome da lista (ex.: Continente):');if(n&&n.trim()){listaDe(n.trim(),true);save();render()}}
+function novaLista(){const n=prompt('Nome da lista (ex.: Continente):');if(n&&n.trim()){listaSel=listaDe(n.trim(),true).id;save();render()}}
 function delLista(id){const l=S.listas.find(x=>x.id==id);if(l&&confirm('Apagar a lista "'+l.nome+'"?')){S.listas=S.listas.filter(x=>x!==l);save();render()}}
 let fatAberto=false,fatSol=0;
 const fAlvo=()=>S.cfg.fatAlvo>0?S.cfg.fatAlvo:300,fTol=()=>S.cfg.fatTol>=0?S.cfg.fatTol:2.5,fPend=()=>S.faturas.filter(f=>!f.ent);
@@ -333,17 +343,17 @@ function fatTexto(R,alvo){const F=fLista(R.ids),tol=fTol();
  if(!S.faturas.some(f=>!f.ent))return'Ainda não tens faturas por entregar.';
  if(R.ok){const df=R.sum-alvo;return'Precisas de '+F.length+(F.length==1?' fatura: ':' faturas: ')+F.map(fDesc).join(', ')+'. Dá '+fmt(R.sum)+(Math.abs(df)>=.005?', '+(df>0?'mais ':'menos ')+fmt(Math.abs(df))+' que os '+fmt(alvo):'')+'.'}
  const falta=alvo-R.sum;return(F.length?'Não dá para fechar '+fmt(alvo)+'. O mais perto são '+fmt(R.sum)+' com '+F.length+(F.length==1?' fatura':' faturas')+'. ':'Não dá para fechar '+fmt(alvo)+'. ')+'Falta uma fatura de cerca de '+fmt(falta)+' (entre '+fmt(Math.max(0,falta-tol))+' e '+fmt(falta+tol)+').'}
-function fatHTML(){const alvo=fAlvo(),P=fPend(),O=P.length?opcoesFat(alvo):[{ok:false,ids:[],sum:0}],R=O[fatSol%O.length],sel=new Set(R.ids),E=S.faturas.filter(f=>f.ent);
+function fatHTML(){const alvo=fAlvo(),P=fPend(),O=P.length?opcoesFat(alvo):[{ok:false,ids:[],sum:0}],R=O[fatSol%O.length],sel=new Set(R.ids),man=new Set(selFat().map(f=>f.id)),E=S.faturas.filter(f=>f.ent);
  const nin=(k,v)=>'<input class="nin mny" type="number" inputmode="decimal" step="0.01" value="'+v+'" onchange="setFat(\''+k+'\',this.value)">';
- const linha=f=>'<div class="r'+(sel.has(f.id)?' fsel':'')+'"><span>'+(sel.has(f.id)?'✔ ':'')+dm(f.data)+(f.data.slice(0,4)!=String(new Date().getFullYear())?'/'+f.data.slice(2,4):'')+' '+esc(f.desc||'fatura')+'</span><span><button class="vb" onclick="editFat(\''+f.id+'\')">'+fmt(f.v)+'</button>'+btn("delFat('"+f.id+"')",'🗑️')+'</span></div>';
+ const linha=f=>'<div class="r'+(man.has(f.id)?' fsel':'')+'"><span>'+btn("togSel('"+f.id+"')",man.has(f.id)?'☑':'☐')+dm(f.data)+(f.data.slice(0,4)!=String(new Date().getFullYear())?'/'+f.data.slice(2,4):'')+' '+esc(f.desc||'fatura')+'</span><span><button class="vb" onclick="editFat(\''+f.id+'\')">'+fmt(f.v)+'</button>'+btn("delFat('"+f.id+"')",'🗑️')+'</span></div>';
  const F=fLista(R.ids);
  return'<details'+(fatAberto?' open':'')+' ontoggle="fatAberto=this.open"><summary>🧾 Faturas da empresa</summary><p class="lg">Só para te orientares nas faturas a entregar. Não entram nas finanças.</p>'
  +'<div class="r"><span>Valor a entregar (€)</span>'+nin('fatAlvo',alvo)+'</div><div class="r"><span>Margem (± €)</span>'+nin('fatTol',fTol())+'</div>'
  +'<div class="r"><span>Mês da entrega</span><select onchange="fatMes=this.value;fatSol=0;render()">'+[-1,0,1,2,3,4].map(n=>{const k=somaMes(iso(new Date()).slice(0,7),n);return'<option value="'+k+'"'+(k==mesEnt()?' selected':'')+'>'+mesNome(k)+'</option>'}).join('')+'</select></div>'
  +'<div class="r"><input id="fv" placeholder="nova fatura: valor e descrição (ex.: 23,40 gasóleo)" onkeydown="if(event.key==\'Enter\')addFatura()"><button onclick="addFatura()">+</button></div>'
  +'<div class="r"><span>Data da fatura <span class="lg">(vazio = hoje; ou escreve 5/11 no texto)</span></span><input id="fd" type="date" max="'+iso(new Date())+'" style="flex:none;width:150px"></div>'
- +(P.length?'<div class="fres"><b>'+(R.ok?'✔ Para entregar '+fmt(alvo):'⚠ Faltam faturas para '+fmt(alvo))+'</b>'
-  +(R.ok?F.map(f=>'<div class="r"><span>Fatura de '+fmt(f.v)+(f.desc?' · '+esc(f.desc):'')+'</span></div>').join('')+'<div class="r"><b>Soma</b><b>'+fmt(R.sum)+' ('+(R.sum-alvo>=0?'+':'')+fmt(R.sum-alvo)+')</b></div><div class="ac"><button onclick="entregarFat()">✓ Entreguei estas</button>'+(O.length>1?'<button class="sec" onclick="fatSol++;render()">Outra combinação ('+(fatSol%O.length+1)+'/'+O.length+')</button>':'')+'</div>'
+ +(man.size?manualHTML():'')+(P.length&&!man.size?'<div class="fres"><b>'+(R.ok?'✔ Para entregar '+fmt(alvo):'⚠ Faltam faturas para '+fmt(alvo))+'</b>'
+  +(R.ok?F.map(f=>'<div class="r"><span>Fatura de '+fmt(f.v)+(f.desc?' · '+esc(f.desc):'')+'</span></div>').join('')+'<div class="r"><b>Soma</b><b>'+fmt(R.sum)+' ('+(R.sum-alvo>=0?'+':'')+fmt(R.sum-alvo)+')</b></div><div class="ac"><button onclick="entregarFat()">✓ Entreguei estas</button><button class="sec" onclick="usarSug()">Escolher à mão</button>'+(O.length>1?'<button class="sec" onclick="fatSol++;render()">Outra combinação ('+(fatSol%O.length+1)+'/'+O.length+')</button>':'')+'</div>'
    :'<p>'+esc(fatTexto(R,alvo))+'</p>')+'</div>':'')
  +(P.length?'<div class="ac"><button class="sec" onclick="fatPlano=!fatPlano;render()">'+(fatPlano?'Esconder plano':'📅 Planear por meses')+'</button></div>'+(fatPlano?planoHTML(alvo):''):'')
  +'<p><b>Por entregar ('+P.length+')</b></p>'+(P.length?P.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(linha).join('')+'<div class="r"><b>Total por entregar</b><b class="sobra">'+fmt(P.reduce((q,f)=>q+f.v,0))+'</b></div>':'<div class="r"><span>Sem faturas. Diz: fatura de 23,40 gasóleo.</span></div>')
@@ -368,6 +378,13 @@ function historicoHTML(){const M2=porMes(),K=Object.keys(M2).sort().reverse();if
  return'<p><b>Entregas por mês</b></p>'+K.map(k=>{const A=M2[k].sort((a,b)=>a.data.localeCompare(b.data));
   return'<details><summary>'+mesNome(k)+' · '+A.length+(A.length==1?' fatura':' faturas')+' · '+fmt(A.reduce((q,f)=>q+f.v,0))+'</summary>'+A.map(f=>'<div class="r"><span>'+dm(f.data)+' '+esc(f.desc||'fatura')+'</span><b>'+fmt(f.v)+'</b></div>').join('')+'<div class="ac"><button class="sec" onclick="reporMes(\''+k+'\')">↩ Repor como por entregar</button></div></details>'}).join('')}
 function reporMes(k){const A=porMes()[k]||[];if(A.length&&confirm('Repor '+A.length+' faturas de '+mesNome(k)+' como por entregar?')){A.forEach(f=>{f.ent=null;delete f.mes});fatSol=0;save();render()}}
+const selFat=()=>{const ids=new Set(S.cfg.fatSel||[]);return fPend().filter(f=>ids.has(f.id))};
+function togSel(id){const a=S.cfg.fatSel||[];S.cfg.fatSel=a.includes(id)?a.filter(x=>x!=id):[...a,id];fatAberto=true;save();render()}
+function limpaSel(){S.cfg.fatSel=[];save();render()}
+function usarSug(){const O=opcoesFat(fAlvo()),R=O[fatSol%O.length];S.cfg.fatSel=R.ids.slice();fatAberto=true;save();render()}
+const selTxt=()=>{const F=selFat(),t=F.reduce((q,f)=>q+f.v,0),a=fAlvo(),tol=fTol(),d=t-a;return F.length+(F.length==1?' fatura escolhida':' faturas escolhidas')+', soma '+fmt(t)+(Math.abs(d)<=tol+1e-9?' (dentro da margem de '+fmt(tol)+')':d<0?', faltam '+fmt(-d)+' para '+fmt(a):', passam '+fmt(d)+' dos '+fmt(a))};
+function manualHTML(){const F=selFat();return'<div class="fres"><b>Escolha manual</b><p>'+esc(selTxt())+'</p><div class="ac"><button onclick="entregarSel()">✓ Entregar em '+MESES[+mesEnt().slice(5,7)-1]+'</button><button class="sec" onclick="limpaSel()">Limpar escolha</button><button class="sec" onclick="usarSug()">Usar a sugestão</button></div></div>'}
+function entregarSel(){const F=selFat();if(!F.length)return;const t=F.reduce((q,f)=>q+f.v,0);if(!confirm('Marcar '+F.length+' faturas ('+fmt(t)+') como entregues em '+mesNome(mesEnt())+'?'))return;F.forEach(f=>{f.ent=iso(new Date());f.mes=mesEnt()});S.cfg.fatSel=[];fatSol=0;save();render()}
 function setFat(k,v){const n=parseFloat(String(v).replace(',','.'));if(isNaN(n)||n<0||(k=='fatAlvo'&&n==0))return render();S.cfg[k]=n;fatSol=0;save();render()}
 function addFatura(){const el=document.getElementById('fv'),fd=document.getElementById('fd'),x=pFat(el&&el.value);if(!x||!(x.v>0))return;const dt=x.data||(fd&&/^\d{4}-\d{2}-\d{2}$/.test(fd.value)?fd.value:iso(new Date()));S.faturas.push({id:uid(),v:x.v,desc:x.desc,data:dt>iso(new Date())?iso(new Date()):dt,ent:null});fatSol=0;fatAberto=true;save();render();const e2=document.getElementById('fv');if(e2)e2.focus()}
 function editFat(id){const f=S.faturas.find(x=>x.id==id);if(!f)return;const v=prompt('Valor da fatura (€):',f.v);if(v===null)return;const n=num(v);if(!(n>0))return;const d=prompt('Descrição:',f.desc||'');const dt=prompt('Data (dd/mm ou dd/mm/aaaa):',f.data.slice(8)+'/'+f.data.slice(5,7)+'/'+f.data.slice(0,4));f.v=n;if(d!==null)f.desc=d.trim();const m=dt&&/^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?$/.exec(dt.trim());if(m){const x=pData3(m[1],m[2],m[3]);if(x<=iso(new Date()))f.data=x}fatSol=0;save();render()}
@@ -430,7 +447,7 @@ function avHTML(onde){const hj=dia3(0),um=sel&&sel!=hj,R=um?[{r:rot(sel),it:iten
  return'<div class="av"><ul>'+R.map(x=>'<li>'+x.r+(x.it.length?' '+v[0]+': '+x.it.map(esc).join(', ')+'.':' '+v[1]+'.')+'</li>').join('')+(sem.length?'<li>Tarefas sem data: '+sem.map(t=>esc(t.t)).join(', ')+'.</li>':'')+'</ul></div>'}
 function fala3(onde){const sem=onde=='agenda'?semData():[];
  return(onde=='fin'?'Em finanças. ':'Na agenda. ')+res3(onde).map(x=>x.r+(x.it.length?' tens '+x.it.join(', ')+'.':' não tens nada.')).join(' ')+(sem.length?' Tens ainda '+sem.length+(sem.length==1?' tarefa sem data: ':' tarefas sem data: ')+sem.map(t=>t.t).join(', ')+'.':'')}
-const APP_V=24;let avisouV=false;
+const APP_V=26;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;save()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -549,8 +566,8 @@ function consulta(c){const n=new Date(),h=iso(n);let de=c.de,ate=c.ate;const o=c
 
 const dl=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k);vy=a;vm=m;sel=iso(n);
- const TM={banco:'trab',ferias_total:'trab',falta_horas:'trab',compras_prio:'compras',faturas_plano:'trab',faturas_historico:'trab',fatura:'trab',faturas_calc:'trab',faturas_entregues:'trab',fatura_apagar:'trab',ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',pagar_fixa:'fin',tarefa:'agenda',tarefa_feita:'agenda',tarefa_apagar:'agenda',evento_preco:'agenda',compras_preco:'compras',compras_finalizar:'compras',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',evento_valor:'agenda',agenda:'agenda',horas:'trab',horario:'trab',turno_dia:'trab',folha_datas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
- if(TM[c.acao])tab=TM[c.acao];if(c.acao=='consulta')tab={despesas:'fin',sobra:'fin',ordenado:'fin',agenda:'agenda',livres:'agenda',tarefas:'agenda',horas:'trab',banco:'trab',ferias:'trab',faltas:'trab',compras:'compras'}[c.o_que]||tab;
+ const TM={fatura_sel:'trab',faturas_sel_limpar:'trab',picagem_apagar:'trab',banco:'trab',ferias_total:'trab',falta_horas:'trab',compras_prio:'compras',faturas_plano:'trab',faturas_historico:'trab',fatura:'trab',faturas_calc:'trab',faturas_entregues:'trab',fatura_apagar:'trab',ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',pagar_fixa:'fin',tarefa:'agenda',tarefa_feita:'agenda',tarefa_apagar:'agenda',evento_preco:'agenda',compras_preco:'compras',compras_finalizar:'compras',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',evento_valor:'agenda',agenda:'agenda',horas:'trab',horario:'trab',turno_dia:'trab',folha_datas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
+ if(TM[c.acao])tab=TM[c.acao];if(['evento','apagar_evento','mover_evento','evento_custo','evento_valor','evento_preco','agenda'].includes(c.acao))agSub='comp';if(['tarefa','tarefa_feita','tarefa_apagar'].includes(c.acao)||(c.acao=='consulta'&&c.o_que=='tarefas'))agSub='tar';if(c.acao=='consulta')tab={despesas:'fin',sobra:'fin',ordenado:'fin',agenda:'agenda',livres:'agenda',tarefas:'agenda',horas:'trab',banco:'trab',ferias:'trab',faltas:'trab',compras:'compras'}[c.o_que]||tab;
  if(c.acao=='ordenado'){mm.ord=c.valor;save();return falar('Ordenado de '+fmt(c.valor)+' registado.')}
  if(c.acao=='despesa'){const dt=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')?c.data:iso(n);M(dt.slice(0,7)).ex.push({desc:c.desc||'despesa',v:c.valor,d:dt});save();vy=+dt.slice(0,4);vm=+dt.slice(5,7)-1;sel=dt;
   if(dt>iso(n))return falar('Marcado: '+(c.desc||'despesa')+' de '+fmt(c.valor)+', a '+dl(dt)+'.');
@@ -576,6 +593,13 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='banco'&&c.h>=0){const m=Math.round(c.h*60);if(c.modo=='definir')setBanco(m);else addBanco(c.modo=='tirar'?-m:m);const b=bancoSaldo();return falar((c.modo=='definir'?'Banco de horas definido em '+fh(m)+'.':(c.modo=='tirar'?'Tirei ':'Acrescentei ')+fh(m)+' ao banco.')+' Saldo atual: '+(b<0?'menos ':'')+fh(Math.abs(b))+'.')}
  if(c.acao=='ferias_total'&&c.dias>=0){S.cfg.feriasTotal=Math.round(c.dias);save();return falar('Ficaste com '+S.cfg.feriasTotal+' dias de férias por ano.')}
  if(c.acao=='falta_horas'&&c.h>0){const o=T(dtv);o.faltaMin=(o.faltaMin||0)+Math.round(c.h*60);save();irPara(dtv);const b=bancoSaldo();return falar('Falta de '+fh(Math.round(c.h*60))+' em '+fp(dtv)+', descontada do banco de horas.'+(b==null?' Ainda não definiste o saldo do banco.':' Saldo: '+(b<0?'menos ':'')+fh(Math.abs(b))+'.'))}
+ if(c.acao=='picagem_apagar'){const o=S.trab[dtv],L0=o?pcsDe(o).slice():[];if(!L0.length)return falar('Não há picagens em '+fp(dtv)+'.');let L=L0.slice(),rem=[];
+  if(c.modo=='todas'){rem=L;L=[]}
+  else if(c.modo=='ultima'||!c.hora){rem=[L.pop()]}
+  else{const h=hh(c.hora);let i=h?L.indexOf(h):-1;if(h&&i<0){const m=mn(h),cand=L.map((t,k)=>[Math.min(Math.abs(mn(t)-m),Math.abs(mn(t)-(m+720))),k]).sort((a,b)=>a[0]-b[0])[0];if(cand&&cand[0]<=5)i=cand[1]}
+   if(i<0)return falar('Não encontrei a picagem das '+(h||c.hora)+' em '+fp(dtv)+'. Tens: '+L0.join(', ')+'.');rem=L.splice(i,1)}
+  if(L.length)o.picagens=L;else delete o.picagens;syncPics(o);limpo();save();irPara(dtv);
+  return falar('Apaguei '+rem.join(', ')+' de '+fp(dtv)+'. '+(L.length?'Ficam: '+L.join(', ')+'.':'Já não há picagens nesse dia.'))}
  if(c.acao=='horas'&&c.h>0){const o=T(dtv);o.extra=(o.extra||0)+Math.round(c.h*60);save();irPara(dtv);const[a1,b1]=periodo(po);return falar('Acrescentei '+fh(Math.round(c.h*60))+' extra em '+fp(dtv)+'. Neste período: '+(Q=>fh(Q.t50)+' a 50%, '+fh(Q.t75)+' a 75%, '+fh(Q.t100)+' a 100%.')(resumo(a1,b1)))}
  if(c.acao=='marcar'&&c.data){const fim=c.data_ate&&c.data_ate>=c.data?c.data_ate:c.data,D=rng(c.data,fim);D.forEach(d=>{const o=T(d);if(c.tipo=='normal')delete o.tipo;else o.tipo=c.tipo});limpo();save();irPara(c.data);
   const nm={ferias:'Férias',feriado:'Feriado',folga:'Folga',falta:'Falta',normal:'Marca removida'}[c.tipo]||c.tipo;return falar(nm+(c.tipo=='normal'?' em ':': ')+(D.length>1?'de '+fp(c.data)+' a '+fp(fim)+' ('+D.length+' dias).':fp(c.data)+'.'))}
@@ -585,9 +609,9 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='animacao'){const m={malha:'malha',ondas:'malha',esfera:'esfera',vidro:'esfera',espectro:'espectro',anel:'anel',circulo:'anel'}[norm(c.nome||'')];if(!m)return falar('Não conheço essa animação. Tenta malha, esfera, espectro ou anel.');S.cfg.anim=m;save();render();return falar('Animação '+m+'.')}
  if(c.acao=='cor'){if(norm(c.cor||'')=='padrao')S.cfg.cor=null;if(c.cor&&PAL[norm(c.cor)])S.cfg.cor=norm(c.cor);if(['claro','escuro','auto'].includes(c.tema))S.cfg.tema=c.tema;save();aplicarCores();return falar('Feito.')}
  if(c.acao=='obs'&&c.texto){T(dtv).obs=c.texto;save();irPara(dtv);return falar('Observação guardada em '+fp(dtv)+'.')}
- if(c.acao=='lista_nova'&&c.lista){const ja=achaLista(c.lista),l=listaDe(c.lista,true);save();return falar(ja?'Já existe a lista '+l.nome+'.':'Criei a lista '+l.nome+'.')}
+ if(c.acao=='lista_nova'&&c.lista){const ja=achaLista(c.lista),l=listaDe(c.lista,true);listaSel=l.id;save();return falar(ja?'Já existe a lista '+l.nome+'.':'Criei a lista '+l.nome+'.')}
  if(c.acao=='lista_apagar'&&c.lista){const l=achaLista(c.lista);if(!l)return falar('Não encontrei essa lista.');if(!confirm('Apagar a lista "'+l.nome+'"?'))return falar('Cancelado.');S.listas=S.listas.filter(x=>x!==l);save();return falar('Apaguei a lista '+l.nome+'.')}
- if(c.acao=='compras_add'){const l=listaDe(c.lista,true),novos=[];(c.itens||[]).forEach(i=>{const p=typeof i=='string'?pItem(i):{item:String(i.nome||i.item||'').trim(),preco:num(i.preco),prio:[1,2,3].includes(+i.prio)?+i.prio:null};if(!p.item)return;const ex=l.itens.find(x=>norm(x.item)==norm(p.item));
+ if(c.acao=='compras_add'){const l=listaDe(c.lista,true),novos=[];listaSel=l.id;(c.itens||[]).forEach(i=>{const p=typeof i=='string'?pItem(i):{item:String(i.nome||i.item||'').trim(),preco:num(i.preco),prio:[1,2,3].includes(+i.prio)?+i.prio:null};if(!p.item)return;const ex=l.itens.find(x=>norm(x.item)==norm(p.item));
    if(ex){if(p.prio)ex.prio=p.prio;if(p.preco>0){ex.preco=p.preco;novos.push(p.item+' '+fmt(p.preco))}else if(p.prio)novos.push(p.item+' ('+['','urgente','normal','pode esperar'][p.prio]+')')}else{l.itens.push({id:uid(),item:p.item,preco:p.preco>0?p.preco:null,prio:p.prio||2});novos.push(p.item+(p.preco>0?' '+fmt(p.preco):'')+(p.prio==1?' (urgente)':p.prio==3?' (pode esperar)':''))}});
   save();return falar(novos.length?'Adicionei à lista '+l.nome+': '+novos.join(', ')+'.':'Já estava na lista '+l.nome+'.')}
  if(c.acao=='compras_prio'&&c.item&&[1,2,3].includes(+c.prio)){const Ls=c.lista?[achaLista(c.lista)].filter(Boolean):S.listas;let x=null;for(const l of Ls){const y=l.itens.find(z=>norm(z.item).includes(norm(c.item))||norm(c.item).includes(norm(z.item)));if(y){x=y;break}}
@@ -610,9 +634,11 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='evento_valor'){const E=S.eventos.filter(e=>norm(e.desc).includes(norm(c.desc||''))&&e.data>=iso(n)).sort((x,y)=>x.data.localeCompare(y.data));if(!E.length)return falar('Não encontrei esse compromisso.');E[0].valor=c.valor>0?c.valor:null;save();irPara(E[0].data);return falar(c.valor>0?E[0].desc+': despesa de '+fmt(c.valor)+' a '+fp(E[0].data)+'.':'Tirei o custo de '+E[0].desc+'.')}
  if(c.acao=='fatura'&&c.valor>0){const dtf=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')&&c.data<=iso(n)?c.data:iso(n);S.faturas.push({id:uid(),v:c.valor,desc:c.desc||'',data:dtf,ent:null});fatSol=0;fatAberto=true;save();const P=fPend();return falar('Fatura de '+fmt(c.valor)+(c.desc?' ('+c.desc+')':'')+(dtf!=iso(n)?' com data de '+fp(dtf):'')+' guardada, só no Trabalho. Tens '+P.length+' por entregar, no total '+fmt(P.reduce((q,f)=>q+f.v,0))+'.')}
  if(c.acao=='faturas_calc'){const alvo=c.alvo>0?c.alvo:fAlvo();S.cfg.fatAlvo=alvo;fatSol=0;fatAberto=true;save();return falar(fatTexto(opcoesFat(alvo)[0],alvo))}
- if(c.acao=='faturas_entregues'){const alvo=fAlvo(),R=opcoesFat(alvo)[0];if(!R.ok||!R.ids.length)return falar('Não tenho uma combinação para marcar como entregue. Diz primeiro o valor a entregar.');
+ if(c.acao=='fatura_sel'&&c.valor>0){const f=fPend().find(x=>Math.round(x.v*100)==Math.round(c.valor*100));if(!f)return falar('Não encontrei uma fatura de '+fmt(c.valor)+'.');const a=S.cfg.fatSel||[];S.cfg.fatSel=c.marcar===false?a.filter(x=>x!=f.id):(a.includes(f.id)?a:[...a,f.id]);fatAberto=true;save();return falar(selFat().length?selTxt()+'.':'A escolha ficou vazia.')}
+ if(c.acao=='faturas_sel_limpar'){S.cfg.fatSel=[];fatAberto=true;save();return falar('Escolha limpa.')}
+ if(c.acao=='faturas_entregues'){const alvo=fAlvo(),M0=selFat(),R=M0.length?{ok:true,ids:M0.map(f=>f.id),sum:M0.reduce((q,f)=>q+f.v,0)}:opcoesFat(alvo)[0];if(!R.ok||!R.ids.length)return falar('Não tenho uma combinação para marcar como entregue. Diz primeiro o valor a entregar.');
   let k=mesEnt();if(c.mes>=1&&c.mes<=12)k=mesDe(c.mes);else if(c.meses_a_frente>0)k=somaMes(iso(n).slice(0,7),c.meses_a_frente);
-  const F=fLista(R.ids);F.forEach(f=>{f.ent=iso(n);f.mes=k});fatSol=0;fatAberto=true;save();return falar('Marquei '+F.length+(F.length==1?' fatura':' faturas')+' como entregues em '+mesNome(k)+', no total de '+fmt(R.sum)+'.')}
+  const F=fLista(R.ids);F.forEach(f=>{f.ent=iso(n);f.mes=k});S.cfg.fatSel=[];fatSol=0;fatAberto=true;save();return falar('Marquei '+F.length+(F.length==1?' fatura':' faturas')+' como entregues em '+mesNome(k)+', no total de '+fmt(R.sum)+'.')}
  if(c.acao=='faturas_plano'){const alvo=c.alvo>0?c.alvo:fAlvo();if(c.alvo>0)S.cfg.fatAlvo=alvo;fatPlano=true;fatAberto=true;fatSol=0;save();const G=planoFat(alvo,mesEnt());
   return falar(G.length?'Plano de entregas de '+fmt(alvo)+' por mês. '+G.map(g=>mesNome(g.mes)+': '+g.ids.length+(g.ids.length==1?' fatura':' faturas')+', '+fmt(g.sum)+(g.ok?'':' (resto, não fecha)')).join('. ')+'.':'Não tens faturas por entregar.')}
  if(c.acao=='faturas_historico'){const M2=porMes();let K=Object.keys(M2).sort().reverse();if(c.mes>=1&&c.mes<=12)K=K.filter(k=>k==mesDe(c.mes));K=K.slice(0,6);
