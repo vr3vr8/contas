@@ -413,7 +413,7 @@ function coresHTML(){const c=S.cfg,dk=escuro(),act=c.cor||'padrao',tema=c.tema||
  +'<button class="sw'+(act=='padrao'?' on':'')+'" style="background:'+PAL.turquesa[dk?1:0]+'" title="padrão" onclick="setCor(\'padrao\')">↺</button></div>'
  +'<div class="r" style="align-items:center"><span>Escolher cor (RGB)</span><input type="color" value="'+(hex(act)?act:'#3b82f6')+'" onchange="novaCor(this.value)"></div>'
  +'<div class="r" style="align-items:center"><span>Cor do aviso dos 3 dias</span><span><input type="color" value="'+(S.cfg.cav||'#b45309')+'" onchange="setCav(this.value)"> <button class="sec" onclick="setCav(null)">↺</button></span></div>'
- +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+usoHTML()+'</details>'}
+ +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+usoHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
 function setCav(h){S.cfg.cav=h?h.toLowerCase():null;save();aplicarPontos();render()}
 const DIAS3=['Hoje','Amanhã','Depois de amanhã'];
 const dia3=o=>{const n=new Date();return iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()+o))};
@@ -430,6 +430,8 @@ function avHTML(onde){const hj=dia3(0),um=sel&&sel!=hj,R=um?[{r:rot(sel),it:iten
  return'<div class="av"><ul>'+R.map(x=>'<li>'+x.r+(x.it.length?' '+v[0]+': '+x.it.map(esc).join(', ')+'.':' '+v[1]+'.')+'</li>').join('')+(sem.length?'<li>Tarefas sem data: '+sem.map(t=>esc(t.t)).join(', ')+'.</li>':'')+'</ul></div>'}
 function fala3(onde){const sem=onde=='agenda'?semData():[];
  return(onde=='fin'?'Em finanças. ':'Na agenda. ')+res3(onde).map(x=>x.r+(x.it.length?' tens '+x.it.join(', ')+'.':' não tens nada.')).join(' ')+(sem.length?' Tens ainda '+sem.length+(sem.length==1?' tarefa sem data: ':' tarefas sem data: ')+sem.map(t=>t.t).join(', ')+'.':'')}
+const APP_V=24;let avisouV=false;
+function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;save()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
 function setCor(v){S.cfg.cor=v=='padrao'?null:v;save();aplicarCores();render()}
@@ -632,7 +634,7 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
 async function enviar(txt,alts){if(!txt)return;t.value='';document.body.classList.remove('tx');ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
  const p=pend;pend=null;
- try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)})});const jr=await r.json();if(jr.uso)usoIA(jr.uso);executar(jr)}
+ try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)})});const jr=await r.json();if(jr.uso)usoIA(jr.uso);executar(jr);if(jr.v!=null&&jr.v!=APP_V)avisoV(jr.v)}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
  try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.stop()}catch(e){}}
