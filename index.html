@@ -105,8 +105,9 @@ S=S||{url:'',meses:{},fixos:[
 {id:'irs',nome:'IRS',valor:89.58,dia:1},{id:'renda',nome:'Renda',valor:467,dia:2},
 {id:'campismo',nome:'Campismo',valor:155,dia:3},{id:'digi',nome:'Digi',valor:15,dia:4},
 {id:'edp',nome:'EDP',valor:10,dia:19},{id:'gym',nome:'Ginásio',valor:19.2,inicio:'2026-12-11',cada:14}]};
-S.eventos=S.eventos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}S.tarefas=S.tarefas||[];S.faturas=S.faturas||[];if(!S.cfg.esp){S.cfg.esp=1;S.fixos.forEach(f=>{if(f.id=='renda'||f.id=='campismo')f.espera=true})}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+function garantir(){S.eventos=S.eventos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}S.tarefas=S.tarefas||[];S.faturas=S.faturas||[];if(!S.cfg.esp){S.cfg.esp=1;S.fixos.forEach(f=>{if(f.id=='renda'||f.id=='campismo')f.espera=true})}}garantir();
+const persist=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.mod=Date.now();persist();agendaSync()};
 const M=k=>{const q=S.meses[k]=S.meses[k]||{ord:null,aj:{},ex:[]};q.rec=q.rec||[];q.pago=q.pago||{};return q};
 function ocorr(f,a,m){const r=[];if(f.desde&&a+'-'+pad(m+1)<f.desde)return r;
  if(f.dia)r.push(new Date(a,m,Math.min(f.dia,new Date(a,m+1,0).getDate())));
@@ -430,7 +431,7 @@ function coresHTML(){const c=S.cfg,dk=escuro(),act=c.cor||'padrao',tema=c.tema||
  +'<button class="sw'+(act=='padrao'?' on':'')+'" style="background:'+PAL.turquesa[dk?1:0]+'" title="padrão" onclick="setCor(\'padrao\')">↺</button></div>'
  +'<div class="r" style="align-items:center"><span>Escolher cor (RGB)</span><input type="color" value="'+(hex(act)?act:'#3b82f6')+'" onchange="novaCor(this.value)"></div>'
  +'<div class="r" style="align-items:center"><span>Cor do aviso dos 3 dias</span><span><input type="color" value="'+(S.cfg.cav||'#b45309')+'" onchange="setCav(this.value)"> <button class="sec" onclick="setCav(null)">↺</button></span></div>'
- +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+usoHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
+ +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+usoHTML()+syncHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
 function setCav(h){S.cfg.cav=h?h.toLowerCase():null;save();aplicarPontos();render()}
 const DIAS3=['Hoje','Amanhã','Depois de amanhã'];
 const dia3=o=>{const n=new Date();return iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()+o))};
@@ -447,9 +448,47 @@ function avHTML(onde){const hj=dia3(0),um=sel&&sel!=hj,R=um?[{r:rot(sel),it:iten
  return'<div class="av"><ul>'+R.map(x=>'<li>'+x.r+(x.it.length?' '+v[0]+': '+x.it.map(esc).join(', ')+'.':' '+v[1]+'.')+'</li>').join('')+(sem.length?'<li>Tarefas sem data: '+sem.map(t=>esc(t.t)).join(', ')+'.</li>':'')+'</ul></div>'}
 function fala3(onde){const sem=onde=='agenda'?semData():[];
  return(onde=='fin'?'Em finanças. ':'Na agenda. ')+res3(onde).map(x=>x.r+(x.it.length?' tens '+x.it.join(', ')+'.':' não tens nada.')).join(' ')+(sem.length?' Tens ainda '+sem.length+(sem.length==1?' tarefa sem data: ':' tarefas sem data: ')+sem.map(t=>t.t).join(', ')+'.':'')}
-const APP_V=26;let avisouV=false;
+const SYNC_EXCL=['url','sync','senha','uso','falhas'];
+const dadosSync=()=>{const o={};for(const k in S)if(!SYNC_EXCL.includes(k))o[k]=S[k];return o};
+let syncT=null,syncOc=false;
+const wUrl=()=>(S.url||'').replace(/\/+$/,'');
+async function chamarW(path,met,corpo){const r=await fetch(wUrl()+path,{method:met,headers:{'content-type':'application/json','x-senha':S.senha||''},body:corpo?JSON.stringify(corpo):undefined});let j={};try{j=await r.json()}catch(e){}return{st:r.status,j}}
+function agendaSync(){if(!S.sync||!S.sync.on||!S.url||!S.senha)return;clearTimeout(syncT);syncT=setTimeout(()=>enviarNuvem(false),6000)}
+async function enviarNuvem(forcar){if(syncOc)return;syncOc=true;S.sync.erro=null;
+ try{const{st,j}=await chamarW('/sync','POST',{mod:S.mod||Date.now(),base:S.sync.ult||0,dados:dadosSync(),forcar:!!forcar});
+  if(st==200){S.sync.ult=j.mod;S.sync.em=Date.now()}else if(st==409){syncOc=false;persist();return resolverConflito()}else S.sync.erro=st==401?'palavra-passe errada':'erro '+st}
+ catch(e){S.sync.erro='sem ligação'}
+ syncOc=false;persist();render()}
+async function resolverConflito(){const{st,j}=await chamarW('/sync','GET');if(st!=200||!j.dados)return;
+ if(confirm('Este aparelho e a nuvem têm alterações diferentes.\n\nOK = usar os dados da nuvem (perdes as alterações deste aparelho que ainda não foram enviadas)\nCancelar = manter os deste aparelho (substituem os da nuvem)'))aplicarRemoto(j);else await enviarNuvem(true)}
+function aplicarRemoto(j){const keep={url:S.url,sync:S.sync,senha:S.senha,uso:S.uso,falhas:S.falhas};S=Object.assign({},j.dados,keep);garantir();S.mod=j.mod;S.sync.ult=j.mod;S.sync.em=Date.now();S.sync.erro=null;persist();aplicarCores();aplicarPontos();render()}
+async function puxarNuvem(){if(!S.sync||!S.sync.on||!S.url||!S.senha||syncOc)return;
+ try{const{st,j}=await chamarW('/sync','GET');if(st==401){S.sync.erro='palavra-passe errada';persist();return}if(st!=200){S.sync.erro='erro '+st;persist();return}
+  if(!j.dados){await enviarNuvem(true);return}
+  if(j.mod===(S.sync.ult||0)){if((S.mod||0)>(S.sync.ult||0))agendaSync();return}
+  if((S.mod||0)>(S.sync.ult||0))await resolverConflito();else aplicarRemoto(j)}catch(e){S.sync.erro='sem ligação'}}
+async function ligarSync(){if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();if(!S.url)return}
+ if(!S.senha){const sn=prompt('Palavra-passe do Worker (a que puseste na variável SENHA):');if(!sn)return;S.senha=sn.trim()}
+ S.sync=S.sync||{};S.mod=S.mod||Date.now();persist();
+ try{const{st,j}=await chamarW('/sync','GET');
+  if(st==403)return alert('O Worker ainda não tem a variável SENHA. No Cloudflare: Settings → Variables and Secrets → Add, nome SENHA, e faz Deploy.');
+  if(st==501)return alert('O Worker ainda não está ligado à nuvem (KV). No Cloudflare: Settings → Bindings → Add → KV namespace, com o nome DADOS, e faz Deploy.');
+  if(st==401){S.senha='';persist();return alert('Palavra-passe errada.')}
+  if(st!=200)return alert('Erro '+st+' ao falar com o Worker.');
+  S.sync.on=true;
+  if(j.dados){if(confirm('Já há dados guardados na nuvem.\n\nOK = descarregar para este aparelho (substitui os daqui)\nCancelar = enviar os daqui para a nuvem (substitui os de lá)'))aplicarRemoto(j);else await enviarNuvem(true)}
+  else await enviarNuvem(true);
+  persist();render()}catch(e){alert('Não consegui falar com o Worker. Verifica o endereço e a ligação.')}}
+function desligarSync(){if(S.sync)S.sync.on=false;persist();render()}
+async function sincAgora(){if(syncOc)return;await puxarNuvem();if(S.sync&&S.sync.on&&(S.mod||0)>(S.sync.ult||0))await enviarNuvem(false);else if(S.sync&&S.sync.on&&!S.sync.erro){S.sync.em=Date.now();persist()}render()}
+async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GET');if(st!=200||!j.dados)return alert('Ainda não há versão anterior guardada.');
+ if(confirm('Repor a versão anterior da nuvem ('+new Date(j.mod).toLocaleString('pt-PT')+')? Substitui os dados deste aparelho e da nuvem.')){aplicarRemoto(j);S.mod=Date.now();await enviarNuvem(true)}}
+function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
+function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
+ return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
+const APP_V=27;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
-function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;save()}
+function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
 function setCor(v){S.cfg.cor=v=='padrao'?null:v;save();aplicarCores();render()}
 function novaCor(h){h=h.toLowerCase();const a=slots().filter(x=>x!=h);a.unshift(h);S.cfg.cores=a.slice(0,7);S.cfg.cor=h;save();aplicarCores();render()}
@@ -526,7 +565,7 @@ function executar(r){const snap=JSON.stringify(S),e0=estado(),A=r.acoes||[r];acu
  if(mudou){ult=snap;anul.hidden=false;clearTimeout(tmAnul);tmAnul=setTimeout(()=>{anul.hidden=true},25000)}else anul.hidden=true;
  hist.push({u:ultimo,a:txt});hist=hist.slice(-6);
  if(/Não percebi/.test(txt)){out.textContent+=' ['+JSON.stringify(r).slice(0,90)+']';regFalha('não percebeu',r)}}
-function regFalha(m,r){S.falhas=(S.falhas||[]);S.falhas.push({f:ultimo,m,r:r?JSON.stringify(r).slice(0,120):''});S.falhas=S.falhas.slice(-30);save()}
+function regFalha(m,r){S.falhas=(S.falhas||[]);S.falhas.push({f:ultimo,m,r:r?JSON.stringify(r).slice(0,120):''});S.falhas=S.falhas.slice(-30);persist()}
 function anular(){if(!ult)return;const f=S.falhas;S=JSON.parse(ult);if(f)S.falhas=f;ult=null;anul.hidden=true;regFalha('anulou: '+ultTxt.slice(0,100));save();falar('Anulado.')}
 function falhas(){const F=S.falhas||[];if(!F.length)return;const t='Frases que falharam na app:\n'+F.map(x=>'- «'+x.f+'» → '+x.m+(x.r?' '+x.r:'')).join('\n');
  const fim2=()=>{if(confirm('Limpar a lista de falhas agora?')){S.falhas=[];save();render()}};
@@ -658,9 +697,11 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
   x.v=c.valor;save();return falar(x.desc+' corrigido para '+fmt(c.valor)+'.')}
  falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.')}
 async function enviar(txt,alts){if(!txt)return;t.value='';document.body.classList.remove('tx');ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
- if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();save()}
+ if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();persist()}
  const p=pend;pend=null;
- try{const r=await fetch(S.url,{method:'POST',body:JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)})});const jr=await r.json();if(jr.uso)usoIA(jr.uso);executar(jr);if(jr.v!=null&&jr.v!=APP_V)avisoV(jr.v)}
+ try{const corpo=JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)});let r=await fetch(S.url,{method:'POST',headers:{'x-senha':S.senha||''},body:corpo});
+  if(r.status==401){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();r=await fetch(S.url,{method:'POST',headers:{'x-senha':S.senha},body:corpo})}}
+  const jr=await r.json();if(jr.erro=='senha'){S.senha='';persist();return falar('Palavra-passe errada. Tenta outra vez.')};if(jr.uso)usoIA(jr.uso);executar(jr);if(jr.v!=null&&jr.v!=APP_V)avisoV(jr.v)}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
  try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.stop()}catch(e){}}
@@ -735,6 +776,7 @@ function pintar(t){requestAnimationFrame(pintar);if(!cx||!gr||(est=='idle'&&++fr
  cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
 addEventListener('resize',medir);medir();requestAnimationFrame(pintar);
 t.onkeydown=e=>{if(e.key=='Enter')enviar(t.value)};
+setTimeout(puxarNuvem,900);document.addEventListener('visibilitychange',()=>{if(!document.hidden)puxarNuvem()});addEventListener('online',()=>puxarNuvem());
 function mudarPeriodo(n){po+=n;const[a,b]=periodo(po),h=iso(new Date());sel=(h>=a&&h<=b)?h:a;render()}
 (function(){let x0=0,y0=0,t0=0,alvo=null;const R=document.getElementById('res'),D=document.getElementById('det');R.style.touchAction='pan-y';D.style.touchAction='pan-y';
  const ini=e=>{const q=e.touches[0];x0=q.clientX;y0=q.clientY;t0=Date.now();alvo=e.target};
