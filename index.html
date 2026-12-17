@@ -185,7 +185,7 @@ let agSub='comp';
 function detAg(){const h=iso(new Date()),E=S.eventos.filter(e=>e.data>=h&&e.data<=iso(new Date(Date.now()+30*864e5))).sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora)),D=S.eventos.filter(e=>e.data==sel);
  const bar='<div class="tabs sub"><button class="'+(agSub=='comp'?'on':'')+'" onclick="agSub=\'comp\';render()">Compromissos</button><button class="'+(agSub=='tar'?'on':'')+'" onclick="agSub=\'tar\';render()">Tarefas</button></div>';
  const corpo=agSub=='comp'?dtit()+(D.length?D.map(evRow).join(''):'<div class="r"><span>Dia livre</span></div>')+(E.length?'<p><b>Próximos 30 dias</b></p>'+E.map(evRow).join(''):'')+'<div class="ac"><button onclick="addEv()">+ compromisso</button></div>':tarefasHTML();
- return bar+corpo+precosHTML()+coresHTML()}
+ return tempoBox()+bar+corpo+precosHTML()+coresHTML()}
 let cfgAberto=false;
 function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),tp=turnoDe({}),rd=S.trab[sel]||{};
  const AB=['Dom','Seg','Ter','Qua','Qui','Sex','Sab'],hojeI=iso(new Date());
@@ -396,9 +396,13 @@ function pItem(t){t=(t||'').trim();let prio=null;const k=/\b(urgentes?|prioridad
  if(k.test(t)){prio=1;t=t.replace(k,'')}else if(e3.test(t)){prio=3;t=t.replace(e3,'')}else if(n2.test(t)){prio=2;t=t.replace(n2,'')}
  t=t.replace(/[\s,;-]+$/,'').replace(/\s{2,}/g,' ').trim();const m=/^(.*?\S)[\s:,-]+(\d+(?:[.,]\d+)?)\s*(?:€|euros?)?$/i.exec(t);return m&&m[1]?{item:m[1].trim(),preco:num(m[2]),prio}:{item:t,preco:null,prio}}
 const PRI=['','🔴','🟡','🟢'];
-function addC(id){const l=S.listas.find(x=>x.id==id);if(!l)return;const p=pItem(prompt('Adicionar a '+l.nome+' (podes escrever o preço no fim, ex.: tomates 2,50; ou "urgente" / "pode esperar"):'));if(!p.item)return;
- if(!p.prio){const q=parseInt(prompt('Prioridade: 1 = urgente 🔴, 2 = normal 🟡, 3 = pode esperar 🟢','2'));p.prio=q>=1&&q<=3?q:2}
- l.itens.push({id:uid(),item:p.item,preco:p.preco>0?p.preco:null,prio:p.prio});save();render()}
+function addC(id){const l=S.listas.find(x=>x.id==id);if(!l)return;
+ const o=document.createElement('div');o.id='addov';o.style.cssText='position:fixed;inset:0;background:#0008;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:380px"><p style="margin:0 0 8px"><b>Adicionar a '+esc(l.nome)+'</b></p><input id="addt" placeholder="ex.: tomates 2,50" style="width:100%;box-sizing:border-box;font-size:1rem;padding:10px"><p style="margin:12px 0 6px;font-size:.85rem">Toca na cor para adicionar:</p><div style="display:flex;gap:10px"><button data-p="1" style="flex:1;font-size:2rem;padding:10px">🔴</button><button data-p="2" style="flex:1;font-size:2rem;padding:10px">🟡</button><button data-p="3" style="flex:1;font-size:2rem;padding:10px">🟢</button></div><button id="addx" class="sec" style="width:100%;margin-top:10px">Cancelar</button></div>';
+ document.body.appendChild(o);const ti=o.querySelector('#addt');setTimeout(()=>ti.focus(),50);
+ o.querySelector('#addx').onclick=()=>o.remove();
+ o.querySelectorAll('[data-p]').forEach(bt=>bt.onclick=()=>{const p=pItem(ti.value);if(!p.item){ti.focus();return}
+  l.itens.push({id:uid(),item:p.item,preco:p.preco>0?p.preco:null,prio:+bt.dataset.p});o.remove();save();render()})}
 function cicloPrio(li,id){const l=S.listas.find(x=>x.id==li),x=l&&l.itens.find(y=>y.id==id);if(!x)return;x.prio=(x.prio||2)>=3?1:(x.prio||2)+1;save();render()}
 function setPreco(li,id){const l=S.listas.find(x=>x.id==li),x=l&&l.itens.find(y=>y.id==id);if(!x)return;const v=prompt('Preço de "'+x.item+'" (€). Vazio ou 0 tira o preço:',x.preco||'');if(v===null)return;const n=num(v);x.preco=n>0?n:null;save();render()}
 function comprado(li,id){const l=S.listas.find(x=>x.id==li),x=l&&l.itens.find(y=>y.id==id);if(!x)return;const v=x.preco>0?x.preco:num(prompt('Quanto pagaste por "'+x.item+'"? (vazio = não registar)')||'');
@@ -431,7 +435,7 @@ function coresHTML(){const c=S.cfg,dk=escuro(),act=c.cor||'padrao',tema=c.tema||
  +'<button class="sw'+(act=='padrao'?' on':'')+'" style="background:'+PAL.turquesa[dk?1:0]+'" title="padrão" onclick="setCor(\'padrao\')">↺</button></div>'
  +'<div class="r" style="align-items:center"><span>Escolher cor (RGB)</span><input type="color" value="'+(hex(act)?act:'#3b82f6')+'" onchange="novaCor(this.value)"></div>'
  +'<div class="r" style="align-items:center"><span>Cor do aviso dos 3 dias</span><span><input type="color" value="'+(S.cfg.cav||'#b45309')+'" onchange="setCav(this.value)"> <button class="sec" onclick="setCav(null)">↺</button></span></div>'
- +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+usoHTML()+syncHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
+ +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+vozHTML()+usoHTML()+syncHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
 function setCav(h){S.cfg.cav=h?h.toLowerCase():null;save();aplicarPontos();render()}
 const DIAS3=['Hoje','Amanhã','Depois de amanhã'];
 const dia3=o=>{const n=new Date();return iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()+o))};
@@ -486,7 +490,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=27;let avisouV=false;
+const APP_V=30;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -553,9 +557,51 @@ function novaFixa(){const nome=prompt('Nome da despesa fixa:');if(!nome)return;c
 function delFixa(id){const f=S.fixos.find(x=>x.id==id);if(f&&confirm('Apagar a despesa fixa "'+f.nome+'" de todos os meses?')){S.fixos=S.fixos.filter(x=>x.id!=id);save();render()}}
 function rm(id){const e=S.eventos.find(x=>x.id==id);if(e&&confirm('Apagar "'+e.desc+'"?')){S.eventos=S.eventos.filter(x=>x.id!=id);save();render()}}
 let acum=null,pend=null,reabrir=false;
+function vozesPT(){try{return speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang))}catch(e){return[]}}
+function vozEscolhida(){const n=S.cfg.voz;if(!n)return null;return vozesPT().find(v=>v.name==n)||null}
+function setVoz(n){S.cfg.voz=n||'';save();const v=vozEscolhida();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Olá, esta é a minha voz.');if(v){u.voice=v;u.lang=v.lang}else u.lang='pt-PT';if(S.cfg.vozVel)u.rate=S.cfg.vozVel;speechSynthesis.speak(u)}catch(e){}}
+function setVel(x){S.cfg.vozVel=+x;save();setVoz(S.cfg.voz)}
+try{speechSynthesis.onvoiceschanged=()=>{if(document.getElementById('vozsel'))render()}}catch(e){}
+function vozHTML(){const vs=vozesPT();return '<p><b>Voz da IA</b></p><div class="ac"><select id="vozsel" onchange="setVoz(this.value)" style="flex:1;font-size:.95rem;padding:8px"><option value="">Automática</option>'+vs.map(v=>'<option value="'+esc(v.name)+'"'+(S.cfg.voz==v.name?' selected':'')+'>'+esc(v.name+' ('+v.lang+')')+'</option>').join('')+'</select></div><div class="ac"><span class="lg">Velocidade</span><input type="range" min="0.7" max="1.4" step="0.1" value="'+(S.cfg.vozVel||1)+'" onchange="setVel(this.value)" style="flex:1"></div>'+(vs.length?'':'<p class="lg">O telemóvel não mostrou vozes portuguesas. Em Definições do Android › Sistema › Idiomas › Saída de texto para voz, instala mais vozes.</p>')}
+
+/* ===== TEMPO + DESPERTADOR ===== */
+const WC={0:['céu limpo','☀️'],1:['quase limpo','🌤️'],2:['parcialmente nublado','⛅'],3:['nublado','☁️'],45:['nevoeiro','🌫️'],48:['nevoeiro','🌫️'],51:['chuvisco','🌦️'],53:['chuvisco','🌦️'],55:['chuvisco forte','🌧️'],56:['chuvisco gelado','🌧️'],57:['chuvisco gelado','🌧️'],61:['chuva fraca','🌧️'],63:['chuva','🌧️'],65:['chuva forte','🌧️'],66:['chuva gelada','🌧️'],67:['chuva gelada','🌧️'],71:['neve fraca','❄️'],73:['neve','❄️'],75:['neve forte','❄️'],77:['neve','❄️'],80:['aguaceiros','🌦️'],81:['aguaceiros','🌦️'],82:['aguaceiros fortes','⛈️'],85:['aguaceiros de neve','❄️'],86:['aguaceiros de neve','❄️'],95:['trovoada','⛈️'],96:['trovoada com granizo','⛈️'],99:['trovoada com granizo','⛈️']};
+const wc=c=>WC[c]||['tempo variável','🌥️'];
+let TEMPO=null,tempoPend=false;
+function tempoLoc(){const c=S.cfg;return c.lat!=null&&c.lon!=null?{lat:c.lat,lon:c.lon,nome:c.cidade||'aí'}:null}
+function tempoGPS(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return ko();navigator.geolocation.getCurrentPosition(p=>{S.cfg.lat=+p.coords.latitude.toFixed(3);S.cfg.lon=+p.coords.longitude.toFixed(3);S.cfg.cidade=S.cfg.cidade||'a tua localização';save();TEMPO=null;ok()},ko,{timeout:12000})})}
+async function tempoCidade(nome){try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name='+encodeURIComponent(nome)),j=await r.json(),x=j.results&&j.results[0];if(!x)return false;S.cfg.lat=+x.latitude.toFixed(3);S.cfg.lon=+x.longitude.toFixed(3);S.cfg.cidade=x.name;save();TEMPO=null;return true}catch(e){return false}}
+async function escolherCidade(){const n=prompt('Cidade ou localidade para o tempo (ex.: Setúbal):',S.cfg.cidade&&S.cfg.cidade!='a tua localização'?S.cfg.cidade:'');if(!n)return;if(await tempoCidade(n)){await tempoCarregar(true);render();falar('Tempo de '+S.cfg.cidade+' ativo.')}else falar('Não encontrei essa localidade.')}
+async function usarGPS(){try{await tempoGPS();await tempoCarregar(true);render();falar('Localização guardada.')}catch(e){falar('Não consegui a localização. Escreve o nome da cidade.')}}
+async function tempoCarregar(forca){const L=tempoLoc();if(!L)return null;if(!forca&&TEMPO&&Date.now()-TEMPO.t<18e5)return TEMPO;
+ const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+L.lat+'&longitude='+L.lon+'&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7'),j=await r.json();
+ if(!j.daily)throw 0;TEMPO={t:Date.now(),cur:j.current,d:j.daily.time.map((t,i)=>({t,c:j.daily.weather_code[i],mx:Math.round(j.daily.temperature_2m_max[i]),mn:Math.round(j.daily.temperature_2m_min[i]),ch:j.daily.precipitation_probability_max[i],v:Math.round(j.daily.wind_speed_10m_max[i])}))};return TEMPO}
+const DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
+function tempoBox(){const L=tempoLoc();
+ if(!L)return '<div class="r"><span>🌤️ Tempo</span><span><button onclick="usarGPS()">📍 Usar localização</button><button class="sec" onclick="escolherCidade()">Cidade</button></span></div>';
+ if(!TEMPO){if(!tempoPend){tempoPend=true;tempoCarregar().then(()=>{tempoPend=false;render()},()=>{setTimeout(()=>{tempoPend=false},60000)})}return '<div class="r"><span>🌤️ A carregar o tempo…</span></div>'}
+ const d=TEMPO.d,h=d[0]||{},w=wc(TEMPO.cur?TEMPO.cur.weather_code:h.c);
+ return '<div class="r" onclick="tempoAberto=!tempoAberto;render()" style="cursor:pointer"><span>'+w[1]+' <b>'+esc(L.nome)+'</b> agora '+Math.round(TEMPO.cur.temperature_2m)+'° · '+w[0]+'</span><span class="lg">'+h.mn+'°/'+h.mx+'° · 💧'+(h.ch||0)+'%</span></div>'
+ +(tempoAberto?d.map((x,i)=>{const q=wc(x.c);return '<div class="r"><span>'+q[1]+' '+(i==0?'Hoje':i==1?'Amanhã':DSEM[new Date(x.t+'T12:00').getDay()]+' '+x.t.slice(8)+'/'+x.t.slice(5,7))+'</span><span class="lg">'+x.mn+'°/'+x.mx+'° · 💧'+(x.ch||0)+'% · 💨'+x.v+'</span></div>'}).join('')+'<div class="ac"><button class="sec" onclick="usarGPS()">📍</button><button class="sec" onclick="escolherCidade()">Mudar cidade</button></div>':'')}
+let tempoAberto=false;
+function fraseDia(x,i,L){const q=wc(x.c),n=i==0?'Hoje':i==1?'Amanhã':DSEM[new Date(x.t+'T12:00').getDay()];return n+(L?' em '+L:'')+': '+q[0]+', mínima '+x.mn+', máxima '+x.mx+' graus'+(x.ch>=30?', '+x.ch+'% de probabilidade de chuva':', sem previsão de chuva')+(x.v>=35?', vento forte até '+x.v+' quilómetros por hora':'')+'.'}
+async function tempoFalar(c){try{if(!tempoLoc()){try{await tempoGPS()}catch(e){return falar('Diz-me para que cidade queres o tempo: abre Agenda e toca em Cidade.')}}
+ const T=await tempoCarregar(),L=S.cfg.cidade&&S.cfg.cidade!='a tua localização'?S.cfg.cidade:'';
+ if(c.periodo=='semana'){tempoAberto=true;render();return falar(T.d.slice(0,5).map((x,i)=>fraseDia(x,i,'')).join(' '))}
+ let i=0;if(/^\d{4}-\d{2}-\d{2}$/.test(c.data||''))i=T.d.findIndex(x=>x.t==c.data);else if(c.periodo=='amanha')i=1;
+ if(i<0)return falar('Só tenho a previsão para os próximos 7 dias.');tempoAberto=true;render();falar(fraseDia(T.d[i],i,L))}catch(e){falar('Não consegui obter o tempo agora.')}}
+function despertadorURL(hh,mm,txt){return 'intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+hh+';i.android.intent.extra.alarm.MINUTES='+mm+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(txt||'Despertador')+';B.android.intent.extra.alarm.SKIP_UI=false;end'}
+function despertador(c){const m=/^(\d{1,2}):(\d{2})$/.exec(c.hora||'');if(!m)return falar('A que horas queres o despertador?');
+ const hh=+m[1],mm=+m[2],ed=Number(c.em_dias)||0,hf2=String(hh).padStart(2,'0')+':'+m[2];
+ if(ed>=2){const d=new Date(Date.now()+ed*864e5);S.tarefas.push({id:uid(),t:'⏰ Despertador '+hf2,data:iso(d),hora:hf2,feita:false});save();return falar('O despertador do Android só aceita as próximas 24 horas. Guardei uma tarefa para '+dl(iso(d))+' às '+hf2+'; nesse dia diz-me outra vez para programar.')}
+ let b=document.getElementById('alarmbtn');if(b)b.remove();b=document.createElement('a');b.id='alarmbtn';b.href=despertadorURL(hh,mm,c.texto);
+ b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:170px;z-index:60;background:var(--ac,#2a7);color:#fff;padding:14px 20px;border-radius:14px;font-size:1.05rem;text-decoration:none;box-shadow:0 4px 14px #0006';
+ b.textContent='⏰ Criar despertador '+hf2+(ed==1||(ed==0&&false)?' (amanhã)':'');b.onclick=()=>setTimeout(()=>b.remove(),600);document.body.appendChild(b);setTimeout(()=>{if(b.isConnected)b.remove()},60000);
+ const agora=new Date(),alvo=new Date();alvo.setHours(hh,mm,0,0);if(alvo<=agora)alvo.setDate(alvo.getDate()+1);
+ return falar('Toca no botão verde para criar o despertador das '+hf2+', que vai tocar '+(iso(alvo)==iso(agora)?'hoje':'amanhã')+'.')}
 function falar(x){if(acum){acum.push(x);return}out.textContent=x;est='falar';setTimeout(()=>{if(out.textContent===x)out.textContent=''},Math.max(9000,x.length*90));
  const ab=()=>{est='idle';if(reabrir){reabrir=false;ouvir()}};
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';u.onend=ab;u.onerror=ab;u.onboundary=()=>{bump=1};speechSynthesis.speak(u)}catch(e){setTimeout(ab,Math.min(6000,x.length*55))}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='pt-PT';const vz=vozEscolhida();if(vz){u.voice=vz;u.lang=vz.lang}if(S.cfg.vozVel)u.rate=S.cfg.vozVel;u.onend=ab;u.onerror=ab;u.onboundary=()=>{bump=1};speechSynthesis.speak(u)}catch(e){setTimeout(ab,Math.min(6000,x.length*55))}
  setTimeout(()=>{if(est=='falar')est='idle'},x.length*90+2500);render()}
 let hist=[],ult=null,ultTxt='',tmAnul=null;
 const estado=()=>JSON.stringify({...S,meses:Object.fromEntries(Object.entries(S.meses).filter(([k,v])=>v.ord!=null||v.ex.length||(v.rec||[]).length||Object.keys(v.aj).length||v.skip))});
@@ -683,7 +729,10 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='faturas_historico'){const M2=porMes();let K=Object.keys(M2).sort().reverse();if(c.mes>=1&&c.mes<=12)K=K.filter(k=>k==mesDe(c.mes));K=K.slice(0,6);
   return falar(K.length?'Entregas: '+K.map(k=>mesNome(k)+', '+M2[k].length+(M2[k].length==1?' fatura':' faturas')+', '+fmt(M2[k].reduce((q,f)=>q+f.v,0))).join('. ')+'.':'Ainda não há faturas entregues'+(c.mes?' nesse mês':'')+'.')}
  if(c.acao=='fatura_apagar'&&c.valor>0){const f=fPend().find(x=>Math.round(x.v*100)==Math.round(c.valor*100));if(!f)return falar('Não encontrei uma fatura de '+fmt(c.valor)+'.');S.faturas=S.faturas.filter(x=>x!==f);fatSol=0;save();return falar('Apaguei a fatura de '+fmt(f.v)+'.')}
+ if(c.acao=='tempo'){acum.push('A ver o tempo.');tempoFalar(c);return}
+ if(c.acao=='despertador')return despertador(c);
  if(c.acao=='resumo3'){const o=c.onde=='fin'||c.onde=='agenda'?[c.onde]:['agenda','fin'];tab=o[0];return falar(o.map(fala3).join(' '))}
+ if(c.acao=='erro_ia'){const m=String(c.erro||'');return falar(/x-api-key|authentication|api key/i.test(m)?'A chave da IA no Cloudflare (ANTHROPIC_KEY) não é válida. Cria uma chave nova no site da Anthropic e põe-a outra vez em Settings → Variables and Secrets.':/credit|balance|billing/i.test(m)?'Acabou o saldo da IA na Anthropic. Carrega saldo no site da Anthropic.':'A IA devolveu um erro: '+m.slice(0,90))}
  if(c.acao=='consulta')return consulta(c);
  if(c.acao=='resposta')return falar(c.texto||'Não sei responder a isso.');
  if(c.acao=='perguntar'){pend={pergunta:c.pergunta||'',parcial:c.parcial||null};reabrir=true;return falar(c.pergunta||'Podes dar mais detalhes?')}
@@ -701,7 +750,11 @@ async function enviar(txt,alts){if(!txt)return;t.value='';document.body.classLis
  const p=pend;pend=null;
  try{const corpo=JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)});let r=await fetch(S.url,{method:'POST',headers:{'x-senha':S.senha||''},body:corpo});
   if(r.status==401){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();r=await fetch(S.url,{method:'POST',headers:{'x-senha':S.senha},body:corpo})}}
-  const jr=await r.json();if(jr.erro=='senha'){S.senha='';persist();return falar('Palavra-passe errada. Tenta outra vez.')};if(jr.uso)usoIA(jr.uso);executar(jr);if(jr.v!=null&&jr.v!=APP_V)avisoV(jr.v)}
+  const jr=await r.json();if(jr.erro=='senha'){S.senha='';persist();return falar('Palavra-passe errada. Tenta outra vez.')};
+  if(jr.erro=='ia')return falar('A IA não respondeu: '+(/api-key|authentication|permission/i.test(jr.msg||'')?'a chave da IA guardada no Cloudflare (ANTHROPIC_KEY) não é válida.':/credit|balance|billing/i.test(jr.msg||'')?'o saldo da conta Anthropic acabou.':(jr.msg||'erro desconhecido'))+' Isto não é um problema da tua frase.');
+  const er=(jr.acoes&&jr.acoes[0]&&jr.acoes[0].erro)||'';
+  if(/x-api-key|authentication|invalid api/i.test(er))return falar('A chave da IA no Cloudflare não é válida. Cria uma chave nova em platform.claude.com e atualiza a variável ANTHROPIC_KEY (Settings › Variables and Secrets).');
+  if(/credit balance|billing|insufficient/i.test(er))return falar('O saldo da API da Anthropic acabou. Carrega mais saldo em platform.claude.com › Billing.');if(jr.uso)usoIA(jr.uso);executar(jr);if(jr.v!=null&&jr.v!=APP_V)avisoV(jr.v)}
  catch(e){falar('Não consegui falar com a IA. Verifica o endereço do Worker.')}}
 function ouvir(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Este navegador não tem reconhecimento de voz.');
  try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.stop()}catch(e){}}
