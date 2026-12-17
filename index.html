@@ -493,7 +493,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=36;let avisouV=false;
+const APP_V=38;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -614,10 +614,10 @@ function tempoBox(){const L=tempoLoc();
  if(!L)return '<div class="r"><span>🌤️ Tempo</span><span><button onclick="usarGPS()">📍 Usar localização</button><button class="sec" onclick="escolherCidade()">Cidade</button></span></div>';
  if(!TEMPO){if(!tempoPend){tempoPend=true;tempoCarregar().then(()=>{tempoPend=false;render()},()=>{setTimeout(()=>{tempoPend=false},60000)})}return '<div class="r"><span>🌤️ A carregar o tempo…</span></div>'}
  const d=TEMPO.d,h=d[0]||{},w=wc(TEMPO.cur?TEMPO.cur.weather_code:h.c);
- return '<div class="r" onclick="tempoAberto=!tempoAberto;render()" style="cursor:pointer"><span>'+w[1]+' <b>'+esc(L.nome)+'</b> agora '+Math.round(TEMPO.cur.temperature_2m)+'° · '+w[0]+'</span><span class="lg">'+h.mn+'°/'+h.mx+'° · 💧'+(h.ch||0)+'%</span></div>'
+ return '<div class="r" onclick="tempoAberto=!tempoAberto;render()" style="cursor:pointer"><span>'+w[1]+' <b>'+esc(L.nome)+'</b> agora '+Math.round(TEMPO.cur.temperature_2m)+'° · '+w[0]+'</span><span class="lg">'+h.mn+'°/'+h.mx+'° · 💧'+(h.ch||0)+'% · 💨'+h.v+'</span></div>'
  +(tempoAberto?d.map((x,i)=>{const q=wc(x.c);return '<div class="r"><span>'+q[1]+' '+(i==0?'Hoje':i==1?'Amanhã':DSEM[new Date(x.t+'T12:00').getDay()]+' '+x.t.slice(8)+'/'+x.t.slice(5,7))+'</span><span class="lg">'+x.mn+'°/'+x.mx+'° · 💧'+(x.ch||0)+'% · 💨'+x.v+'</span></div>'}).join('')+'<div class="ac"><button class="sec" onclick="usarGPS()">📍</button><button class="sec" onclick="escolherCidade()">Mudar cidade</button></div>':'')}
 let tempoAberto=false;
-function fraseDia(x,i,L){const q=wc(x.c),n=i==0?'Hoje':i==1?'Amanhã':DSEM[new Date(x.t+'T12:00').getDay()];return n+(L?' em '+L:'')+': '+q[0]+', mínima '+x.mn+', máxima '+x.mx+' graus'+(x.ch>=30?', '+x.ch+'% de probabilidade de chuva':', sem previsão de chuva')+(x.v>=35?', vento forte até '+x.v+' quilómetros por hora':'')+'.'}
+function fraseDia(x,i,L){const q=wc(x.c),n=i==0?'Hoje':i==1?'Amanhã':DSEM[new Date(x.t+'T12:00').getDay()];return n+(L?' em '+L:'')+': '+q[0]+', mínima '+x.mn+', máxima '+x.mx+' graus'+(x.ch>=30?', '+x.ch+'% de probabilidade de chuva':', sem previsão de chuva')+', vento '+(x.v<12?'fraco':x.v<30?'moderado':x.v<50?'forte':'muito forte')+' até '+x.v+' quilómetros por hora.'}
 async function tempoFalar(c){try{if(!tempoLoc()){try{await tempoGPS()}catch(e){return falar('Diz-me para que cidade queres o tempo: abre Agenda e toca em Cidade.')}}
  const T=await tempoCarregar(),L=S.cfg.cidade&&S.cfg.cidade!='a tua localização'?S.cfg.cidade:'';
  if(c.periodo=='semana'){tempoAberto=true;render();return falar(T.d.slice(0,5).map((x,i)=>fraseDia(x,i,'')).join(' '))}
