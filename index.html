@@ -493,7 +493,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=33;let avisouV=false;
+const APP_V=35;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -503,7 +503,7 @@ function setTema(t){S.cfg.tema=t;save();aplicarCores();render()}
 function setAnim(k){S.cfg.anim=k;save();render();est='falar';setTimeout(()=>{if(est=='falar')est='idle'},2500)}
 function tarefasHTML(){const P=S.tarefas.filter(t=>!t.feita).sort((a,b)=>((a.data||'9999')+(a.hora||'')).localeCompare((b.data||'9999')+(b.hora||''))),F=S.tarefas.filter(t=>t.feita).slice(-5);
  const lin=t=>'<div class="r"><span onclick="toggleT(\''+t.id+'\')" style="flex:1">'+(t.feita?'☑ <s>':t.lemb?'🔔 ':'☐ ')+esc(t.t)+(t.feita?'</s>':'')+(t.data?' <small>'+dmc(t.data)+(t.hora?' '+hf(t.hora):'')+'</small>':'')+'</span>'+btn("delT('"+t.id+"')",'🗑')+'</div>';
- return'<p><b>Tarefas</b></p>'+(P.length?P.map(lin).join(''):'<div class="r"><span>Sem tarefas pendentes</span></div>')+(F.length?'<p class="lg">Feitas</p>'+F.map(lin).join(''):'')+'<div class="ac"><button onclick="addT()">+ tarefa</button></div>'}
+ return'<p><b>Tarefas</b></p>'+(P.length?P.map(lin).join(''):'<div class="r"><span>Sem tarefas pendentes</span></div>')+(F.length?'<p class="lg">Feitas</p>'+F.map(lin).join(''):'')+'<div class="ac"><button onclick="addT()">+ tarefa</button><button onclick="addL()">🔔 + lembrete</button></div>'}
 function addT(){const t=(prompt('Tarefa:')||'').trim();if(!t)return;const d=(prompt('Data (opcional, dd/mm):')||'').trim(),h=(prompt('Hora (opcional, ex.: 16:15):')||'').trim();S.tarefas.push({id:uid(),t,data:d?(pdata(d)||null):null,hora:h?hh(h):'',feita:false});save();render()}
 function toggleT(id){const t=S.tarefas.find(x=>x.id==id);if(t){t.feita=!t.feita;if(t.feita&&t.lemb)cancelarLemb(id);save();render()}}
 function delT(id){cancelarLemb(id);S.tarefas=S.tarefas.filter(x=>x.id!=id);save();render()}
@@ -580,6 +580,11 @@ function addM(){const o=document.createElement('div');o.style.cssText='position:
 function toggleM(id){const t=S.metas.find(x=>x.id==id);if(t){t.feita=!t.feita;save();render()}}
 function delM(id){if(confirm('Apagar esta meta?')){S.metas=S.metas.filter(x=>x.id!=id);save();render()}}
 /* ===== LEMBRETES (notificação via ntfy) ===== */
+function addL(){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#0008;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';
+ const ag=new Date(Date.now()+36e5),hd=pad(ag.getHours())+':'+pad(ag.getMinutes());
+ o.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:380px"><p style="margin:0 0 8px"><b>🔔 Novo lembrete</b></p><input id="lt" placeholder="O que queres que te lembre?" style="width:100%;box-sizing:border-box;font-size:1rem;padding:10px"><div style="display:flex;gap:8px;margin-top:10px"><input id="ld" type="date" value="'+iso(ag)+'" style="flex:1;font-size:1rem;padding:10px"><input id="lh" type="time" value="'+hd+'" style="flex:1;font-size:1rem;padding:10px"></div><button id="lok" style="width:100%;margin-top:12px;padding:12px">Guardar lembrete</button><button class="sec" style="width:100%;margin-top:8px" id="lx">Cancelar</button></div>';
+ document.body.appendChild(o);const ti=o.querySelector('#lt');setTimeout(()=>ti.focus(),50);o.querySelector('#lx').onclick=()=>o.remove();
+ o.querySelector('#lok').onclick=()=>{const t=ti.value.trim(),d=o.querySelector('#ld').value,h=o.querySelector('#lh').value;if(!t){ti.focus();return}if(!d||!h){falar('Escolhe o dia e a hora.');return}o.remove();lembrete({texto:t,data:d,hora:h})}}
 async function enviarLemb(t){try{const r=await chamarW('/lembrete','POST',{id:t.id,ts:new Date(t.data+'T'+t.hora+':00').getTime(),txt:t.t});return r.st==200&&r.j.ntfy?'ok':r.st==200?'semntfy':'erro'}catch(e){return'erro'}}
 function cancelarLemb(id){try{chamarW('/lembrete','POST',{id,apagar:true})}catch(e){}}
 async function estadoAvisos(){try{const r=await chamarW('/lembrete','POST',{estado:true});if(r.st!=200)return falar('O Worker não respondeu ao estado ('+r.st+').');const h=x=>new Date(x).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
