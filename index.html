@@ -493,7 +493,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=38;let avisouV=false;
+const APP_V=39;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -629,7 +629,10 @@ function despertador(c){const m=/^(\d{1,2}):(\d{2})$/.exec(c.hora||'');if(!m)ret
  if(ed>=2){const d=new Date(Date.now()+ed*864e5);S.tarefas.push({id:uid(),t:'⏰ Despertador '+hf2,data:iso(d),hora:hf2,feita:false});save();return falar('O despertador do Android só aceita as próximas 24 horas. Guardei uma tarefa para '+dl(iso(d))+' às '+hf2+'; nesse dia diz-me outra vez para programar.')}
  let b=document.getElementById('alarmbtn');if(b)b.remove();b=document.createElement('a');b.id='alarmbtn';b.href=despertadorURL(hh,mm,c.texto);
  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:170px;z-index:60;background:var(--ac,#2a7);color:#fff;padding:14px 20px;border-radius:14px;font-size:1.05rem;text-decoration:none;box-shadow:0 4px 14px #0006';
- b.textContent='⏰ Criar despertador '+hf2+(ed==1||(ed==0&&false)?' (amanhã)':'');b.onclick=()=>setTimeout(()=>b.remove(),600);document.body.appendChild(b);setTimeout(()=>{if(b.isConnected)b.remove()},60000);
+ b.textContent='⏰ Criar despertador '+hf2+(ed==1||(ed==0&&false)?' (amanhã)':'');b.onclick=()=>setTimeout(()=>{b.remove();const x=document.getElementById('alarmbtn2');if(x)x.remove()},4000);document.body.appendChild(b);setTimeout(()=>{if(b.isConnected)b.remove()},60000);
+ let b2=document.getElementById('alarmbtn2');if(b2)b2.remove();b2=document.createElement('button');b2.id='alarmbtn2';b2.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:112px;z-index:60;padding:10px 16px;border-radius:14px;font-size:.95rem;box-shadow:0 4px 14px #0006';b2.textContent='Não abriu? Avisar-me com notificação';
+ const al=new Date(),ao=new Date();ao.setHours(hh,mm,0,0);if(ao<=al)ao.setDate(ao.getDate()+1);
+ b2.onclick=()=>{b.remove();b2.remove();lembrete({texto:'⏰ Acordar '+hf2+(c.texto?' — '+c.texto:''),data:iso(ao),hora:hf2})};document.body.appendChild(b2);setTimeout(()=>{if(b2.isConnected)b2.remove()},60000);
  const agora=new Date(),alvo=new Date();alvo.setHours(hh,mm,0,0);if(alvo<=agora)alvo.setDate(alvo.getDate()+1);
  return falar('Toca no botão verde para criar o despertador das '+hf2+', que vai tocar '+(iso(alvo)==iso(agora)?'hoje':'amanhã')+'.')}
 function falar(x){if(acum){acum.push(x);return}out.textContent=x;est='falar';setTimeout(()=>{if(out.textContent===x)out.textContent=''},Math.max(9000,x.length*90));
