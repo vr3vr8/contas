@@ -128,7 +128,7 @@ const totalMes=(a,m)=>lista(a,m).reduce((s,x)=>s+x.v,0)+M(key(a,m)).ex.reduce((s
 function transp(a,m,d){d=d||0;const pa=m?a:a-1,pm=m?m-1:11,q=S.meses[key(pa,pm)];if(!q||q.ord==null||d>36)return 0;return sobra(pa,pm,d+1)||0}
 function sobra(a,m,d){const mm=M(key(a,m));return mm.ord==null?null:mm.ord+mm.rec.reduce((q,x)=>q+x.v,0)-totalMes(a,m)+transp(a,m,d)}
 let vy=new Date().getFullYear(),vm=new Date().getMonth(),sel=iso(new Date()),ultimo='';
-function mudar(n){vm+=n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}sel=null;render()}
+function mudar(n){vm+=n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}sel=null;if(tab=='trab'){const d1=vy+'-'+pad(vm+1)+'-'+pad(Math.min(CFG.pi,28));po=[...Array(97).keys()].map(i=>i-48).find(o=>{const[a,b]=periodo(o);return d1>=a&&d1<=b})??po}render()}
 function escolher(id){sel=id;render()}
 let tab=null,po=0;
 const hfmt=h=>String(h).replace('.',',')+' h';
@@ -199,7 +199,7 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
   const x=v=>v?fh(v):'',aut=autoObs(d);
   return'<tr class="'+(d==sel?'sl ':'')+(d==hojeI?'hojeT':'')+'" onclick="escolher(\''+d+'\')"><td>'+pad(dt.getDate())+'-'+AB[dw]+pd+'</td><td class="pc" onclick="event.stopPropagation();sel=\''+d+'\';turno()">'+q+(r.turno?' <small>'+esc(r.turno)+'</small>':'')+'</td><td>'+x(c.t50)+'</td><td>'+x(c.t75)+'</td><td>'+x(c.t100)+'</td></tr>'
   +((r.obs||d==sel||aut)?'<tr><td colspan="5">'+(aut?'<div class="lg">'+esc(aut)+'</div>':'')+'<input class="ob" placeholder="observações" value="'+escA(r.obs||'')+'" onchange="setObs(\''+d+'\',this.value)" onclick="event.stopPropagation()"></td></tr>':'')}).join('');
- return'<div class="top" style="justify-content:space-between"><button onclick="po--;render()">‹</button><b>'+fp(de)+' – '+fp(ate)+'</b><button onclick="po++;render()">›</button></div>'
+ return'<div class="top" style="justify-content:space-between"><button onclick="mudarPeriodo(-1)">‹</button><b>'+fpa(de)+' – '+fpa(ate)+'</b><button onclick="mudarPeriodo(1)">›</button></div>'
  +'<table><tr><th>Total 50%</th><th>Total 75%</th><th>Total 100%</th></tr><tr><td><b>'+fh(R.t50)+'</b></td><td><b>'+fh(R.t75)+'</b></td><td><b>'+fh(R.t100)+'</b></td></tr></table>'
  +saldosHTML()+salHTML(de,ate)
  +'<table class="dias"><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'
@@ -493,7 +493,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=40;let avisouV=false;
+const APP_V=41;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -681,6 +681,7 @@ function contexto(){const n=new Date(),h=iso(n),lim=iso(new Date(n.getTime()+60*
  trab:Object.entries(S.trab).filter(([d])=>d>=p0&&d<=p1).slice(-31).map(([d,r])=>({d,ini:r.ini,fim:r.fim,tipo:r.tipo,extra:r.extra})),
  listas:S.listas.map(l=>({n:l.nome,i:l.itens.map(x=>x.item)})),cfg:{turnos:CFG.turnos.map(t=>t.n),padrao:CFG.padrao,pi:CFG.pi,pf:CFG.pf}}}
 const rng=(de,ate)=>{const r=[];for(let d=new Date(de+'T12:00');iso(d)<=ate;d=new Date(d.getTime()+864e5))r.push(iso(d));return r};
+const fpa=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'});
 const fp=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function itens(de,ate){const D=[];let y=+de.slice(0,4),m=+de.slice(5,7)-1;const fy=+ate.slice(0,4),fm=+ate.slice(5,7)-1;
  while(y<fy||(y==fy&&m<=fm)){lista(y,m).forEach(x=>{const d=iso(x.d);if(d>=de&&d<=ate)D.push({n:x.nome,v:x.v,d})});
@@ -890,7 +891,7 @@ function pintar(t){requestAnimationFrame(pintar);if(!cx||!gr||(est=='idle'&&++fr
 addEventListener('resize',medir);medir();requestAnimationFrame(pintar);
 t.onkeydown=e=>{if(e.key=='Enter')enviar(t.value)};
 setTimeout(puxarNuvem,900);document.addEventListener('visibilitychange',()=>{if(!document.hidden)puxarNuvem()});addEventListener('online',()=>puxarNuvem());
-function mudarPeriodo(n){po+=n;const[a,b]=periodo(po),h=iso(new Date());sel=(h>=a&&h<=b)?h:a;render()}
+function mudarPeriodo(n){po+=n;const[a,b]=periodo(po),h=iso(new Date());sel=(h>=a&&h<=b)?h:a;vy=+a.slice(0,4);vm=+a.slice(5,7)-1;render()}
 (function(){let x0=0,y0=0,t0=0,alvo=null;const R=document.getElementById('res'),D=document.getElementById('det');R.style.touchAction='pan-y';D.style.touchAction='pan-y';
  const ini=e=>{const q=e.touches[0];x0=q.clientX;y0=q.clientY;t0=Date.now();alvo=e.target};
  const fim=(ok,fn)=>e=>{const q=e.changedTouches[0],dx=q.clientX-x0,dy=q.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-t0<800&&ok(alvo))fn(dx<0?1:-1)};
