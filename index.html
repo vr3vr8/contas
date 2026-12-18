@@ -201,7 +201,7 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
   +((r.obs||d==sel||aut)?'<tr><td colspan="5">'+(aut?'<div class="lg">'+esc(aut)+'</div>':'')+'<input class="ob" placeholder="observações" value="'+escA(r.obs||'')+'" onchange="setObs(\''+d+'\',this.value)" onclick="event.stopPropagation()"></td></tr>':'')}).join('');
  return'<div class="top" style="justify-content:space-between"><button onclick="po--;render()">‹</button><b>'+fp(de)+' – '+fp(ate)+'</b><button onclick="po++;render()">›</button></div>'
  +'<table><tr><th>Total 50%</th><th>Total 75%</th><th>Total 100%</th></tr><tr><td><b>'+fh(R.t50)+'</b></td><td><b>'+fh(R.t75)+'</b></td><td><b>'+fh(R.t100)+'</b></td></tr></table>'
- +saldosHTML()
+ +saldosHTML()+salHTML(de,ate)
  +'<table class="dias"><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'
  +dtit()
  +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="faltaDia()">Falta</button><button onclick="faltaHoras()">Faltei (h)</button><button onclick="limpaDia()">Limpar</button><button class="sec" onclick="bancoAj()">± banco</button><button class="sec" onclick="abrirDef()">⚙ saldos</button></div>'
@@ -493,7 +493,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=39;let avisouV=false;
+const APP_V=40;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -597,6 +597,27 @@ async function lembrete(c){const hr=c.hora||'';if(!hr)return falar('A que horas 
  const r=await enviarLemb(t);const q=' '+(d==iso(new Date())?'hoje':d==iso(new Date(Date.now()+864e5))?'amanhã':'a '+dl(d))+' às '+hf(hr);
  falar(/^kv:/.test(r)?'ATENÇÃO: o serviço de avisos recusou o agendamento ('+r.slice(3).trim()+'). O lembrete ficou guardado, mas pode não tocar.':r=='ok'?'Lembrete guardado'+q+': '+t.t+'.':r=='semntfy'?'Guardei o lembrete'+q+', mas as notificações ainda não estão ligadas no Cloudflare.':'Guardei a tarefa, mas não consegui agendar o aviso. Verifica a ligação.')}
 
+/* ===== ESTIMATIVA DO ORDENADO ===== */
+const SALD={base:1200,vh:6.92,a50:50,a75:75,a100:100,sa:4.38,ss:11,irs:2.63};
+const sal=k=>{const v=S.cfg.sal&&S.cfg.sal[k];return v!=null?v:SALD[k]};
+let salAberto=false;
+function trabalhou(d){const r=S.trab[d]||{};if(['ferias','falta','folga'].includes(r.tipo))return false;return pcsDe(r).length>0||!!r.ini||!!r.fim||!!r.extra}
+function estSal(de,ate){const R=resumo(de,ate),dias=rng(de,ate).filter(trabalhou).length,vh=sal('vh');
+ const e50=vh*(1+sal('a50')/100)*R.t50/60,e75=vh*(1+sal('a75')/100)*R.t75/60,e100=vh*(1+sal('a100')/100)*R.t100/60,ext=e50+e75+e100,base=sal('base'),bruto=base+ext,ss=bruto*sal('ss')/100,irs=bruto*sal('irs')/100,sa=dias*sal('sa');
+ return{R,dias,e50,e75,e100,ext,base,bruto,ss,irs,sa,liq:bruto-ss-irs+sa}}
+function setSal(k,v){const n=Number(String(v).replace(',','.'));if(!(n>=0))return;S.cfg.sal=S.cfg.sal||{};S.cfg.sal[k]=n;save();render()}
+function usarEstimativa(ate){const E=estSal(...periodo(po)),k=ate.slice(0,7);M(k).ord=Math.round(E.liq*100)/100;save();vy=+k.slice(0,4);vm=+k.slice(5,7)-1;render();falar('Ordenado de '+new Date(ate+'T12:00').toLocaleDateString('pt-PT',{month:'long'})+' definido em '+fmt(E.liq)+' em Finanças.')}
+function salHTML(de,ate){const E=estSal(de,ate),mes=new Date(ate+'T12:00').toLocaleDateString('pt-PT',{month:'long'});
+ const l=(a,b,c)=>'<div class="r"><span>'+a+'</span><b'+(c?' class="'+c+'"':'')+'>'+b+'</b></div>';
+ const nr=(t,k)=>'<div class="r"><span>'+t+'</span><input type="number" step="0.01" value="'+sal(k)+'" onchange="setSal(\''+k+'\',this.value)"></div>';
+ return'<details'+(salAberto?' open':'')+' ontoggle="salAberto=this.open"><summary>💶 Estimativa do ordenado</summary>'
+ +l('Ordenado base',fmt(E.base))+l('Extras 50% ('+fh(E.R.t50)+')','+'+fmt(E.e50))+l('Extras 75% ('+fh(E.R.t75)+')','+'+fmt(E.e75))+l('Extras 100% ('+fh(E.R.t100)+')','+'+fmt(E.e100))
+ +l('Total bruto',fmt(E.bruto))+l('Segurança social '+sal('ss')+'%','−'+fmt(E.ss))+l('IRS '+sal('irs')+'%','−'+fmt(E.irs))
+ +l('Subsídio de alimentação ('+E.dias+' dias × '+fmt(sal('sa'))+')','+'+fmt(E.sa))+l('Líquido estimado',fmt(E.liq),'sobra')
+ +'<div class="ac"><button onclick="usarEstimativa(\''+ate+'\')">Usar como ordenado de '+mes+'</button></div>'
+ +'<p class="lg">Conta os dias registados até agora. Extras pagas a +'+sal('a50')+'% / +'+sal('a75')+'% / +'+sal('a100')+'% sobre a hora. SS e IRS incidem sobre o base mais as extras; o subsídio de alimentação não tem descontos. Faltas em horas saem do banco, e faltas de dia inteiro ficam como férias, sem desconto.</p>'
+ +'<p><b>Valores</b></p>'+nr('Ordenado base (€)','base')+nr('Valor da hora (€)','vh')+nr('Extra 1.ª hora (+%)','a50')+nr('Extra 2.ª hora (+%)','a75')+nr('Extras seguintes (+%)','a100')+nr('Subsídio alimentação/dia (€)','sa')+nr('Segurança social (%)','ss')+nr('IRS (%)','irs')+'</details>'}
+
 /* ===== TEMPO + DESPERTADOR ===== */
 const WC={0:['céu limpo','☀️'],1:['quase limpo','🌤️'],2:['parcialmente nublado','⛅'],3:['nublado','☁️'],45:['nevoeiro','🌫️'],48:['nevoeiro','🌫️'],51:['chuvisco','🌦️'],53:['chuvisco','🌦️'],55:['chuvisco forte','🌧️'],56:['chuvisco gelado','🌧️'],57:['chuvisco gelado','🌧️'],61:['chuva fraca','🌧️'],63:['chuva','🌧️'],65:['chuva forte','🌧️'],66:['chuva gelada','🌧️'],67:['chuva gelada','🌧️'],71:['neve fraca','❄️'],73:['neve','❄️'],75:['neve forte','❄️'],77:['neve','❄️'],80:['aguaceiros','🌦️'],81:['aguaceiros','🌦️'],82:['aguaceiros fortes','⛈️'],85:['aguaceiros de neve','❄️'],86:['aguaceiros de neve','❄️'],95:['trovoada','⛈️'],96:['trovoada com granizo','⛈️'],99:['trovoada com granizo','⛈️']};
 const wc=c=>WC[c]||['tempo variável','🌥️'];
@@ -687,7 +708,7 @@ function consulta(c){const n=new Date(),h=iso(n);let de=c.de,ate=c.ate;const o=c
 
 const dl=d=>new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),mm=M(k);vy=a;vm=m;sel=iso(n);
- const TM={meta:'agenda',lembrete:'agenda',fatura_sel:'trab',faturas_sel_limpar:'trab',picagem_apagar:'trab',banco:'trab',ferias_total:'trab',falta_horas:'trab',compras_prio:'compras',faturas_plano:'trab',faturas_historico:'trab',fatura:'trab',faturas_calc:'trab',faturas_entregues:'trab',fatura_apagar:'trab',ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',pagar_fixa:'fin',tarefa:'agenda',tarefa_feita:'agenda',tarefa_apagar:'agenda',evento_preco:'agenda',compras_preco:'compras',compras_finalizar:'compras',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',evento_valor:'agenda',agenda:'agenda',horas:'trab',horario:'trab',turno_dia:'trab',folha_datas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
+ const TM={estimativa:'trab',meta:'agenda',lembrete:'agenda',fatura_sel:'trab',faturas_sel_limpar:'trab',picagem_apagar:'trab',banco:'trab',ferias_total:'trab',falta_horas:'trab',compras_prio:'compras',faturas_plano:'trab',faturas_historico:'trab',fatura:'trab',faturas_calc:'trab',faturas_entregues:'trab',fatura_apagar:'trab',ordenado:'fin',despesa:'fin',entrada:'fin',fixa_nova:'fin',remover_fixa:'fin',ajustar:'fin',proxima:'fin',corrigir_despesa:'fin',pagar_fixa:'fin',tarefa:'agenda',tarefa_feita:'agenda',tarefa_apagar:'agenda',evento_preco:'agenda',compras_preco:'compras',compras_finalizar:'compras',apagar_despesa:'fin',evento:'agenda',apagar_evento:'agenda',mover_evento:'agenda',evento_valor:'agenda',agenda:'agenda',horas:'trab',horario:'trab',turno_dia:'trab',folha_datas:'trab',ponto:'trab',marcar:'trab',obs:'trab',compras_add:'compras',lista_nova:'compras',lista_apagar:'compras',compras_comprado:'compras',compras_remover:'compras'};
  if(TM[c.acao])tab=TM[c.acao];if(['evento','apagar_evento','mover_evento','evento_custo','evento_valor','evento_preco','agenda'].includes(c.acao))agSub='comp';if(['tarefa','tarefa_feita','tarefa_apagar','lembrete'].includes(c.acao)||(c.acao=='consulta'&&c.o_que=='tarefas'))agSub='tar';if(c.acao=='meta')agSub='meta';if(c.acao=='consulta')tab={despesas:'fin',sobra:'fin',ordenado:'fin',agenda:'agenda',livres:'agenda',tarefas:'agenda',horas:'trab',banco:'trab',ferias:'trab',faltas:'trab',compras:'compras'}[c.o_que]||tab;
  if(c.acao=='ordenado'){mm.ord=c.valor;save();return falar('Ordenado de '+fmt(c.valor)+' registado.')}
  if(c.acao=='despesa'){const dt=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')?c.data:iso(n);M(dt.slice(0,7)).ex.push({desc:c.desc||'despesa',v:c.valor,d:dt});save();vy=+dt.slice(0,4);vm=+dt.slice(5,7)-1;sel=dt;
@@ -765,6 +786,7 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  if(c.acao=='faturas_historico'){const M2=porMes();let K=Object.keys(M2).sort().reverse();if(c.mes>=1&&c.mes<=12)K=K.filter(k=>k==mesDe(c.mes));K=K.slice(0,6);
   return falar(K.length?'Entregas: '+K.map(k=>mesNome(k)+', '+M2[k].length+(M2[k].length==1?' fatura':' faturas')+', '+fmt(M2[k].reduce((q,f)=>q+f.v,0))).join('. ')+'.':'Ainda não há faturas entregues'+(c.mes?' nesse mês':'')+'.')}
  if(c.acao=='fatura_apagar'&&c.valor>0){const f=fPend().find(x=>Math.round(x.v*100)==Math.round(c.valor*100));if(!f)return falar('Não encontrei uma fatura de '+fmt(c.valor)+'.');S.faturas=S.faturas.filter(x=>x!==f);fatSol=0;save();return falar('Apaguei a fatura de '+fmt(f.v)+'.')}
+ if(c.acao=='estimativa'){tab='trab';po=0;const[de,ate]=periodo(0),E=estSal(de,ate);return falar('Estimativa do período de '+fp(de)+' a '+fp(ate)+': líquido de '+fmt(E.liq)+', com '+fmt(E.ext)+' de extras e '+fmt(E.sa)+' de subsídio de alimentação.')}
  if(c.acao=='meta'){const t=String(c.texto||'').trim();if(!t)return falar('Qual é a meta?');const ms=Math.max(1,Math.min(240,Number(c.meses)||12));S.metas.push({id:uid(),t,ate:addMeses(ms),feita:false});save();return falar('Meta guardada: '+t+', até '+dl(addMeses(ms))+' de '+addMeses(ms).slice(0,4)+'.')}
  if(c.acao=='lembrete'){acum.push('A agendar o lembrete.');lembrete(c);return}
  if(c.acao=='tempo'){acum.push('A ver o tempo.');tempoFalar(c);return}
