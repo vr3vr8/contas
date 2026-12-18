@@ -495,7 +495,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=42;let avisouV=false;
+const APP_V=43;let avisouV=false;
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
 const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
@@ -600,13 +600,14 @@ async function lembrete(c){const hr=c.hora||'';if(!hr)return falar('A que horas 
  falar(/^kv:/.test(r)?'ATENÇÃO: o serviço de avisos recusou o agendamento ('+r.slice(3).trim()+'). O lembrete ficou guardado, mas pode não tocar.':r=='ok'?'Lembrete guardado'+q+': '+t.t+'.':r=='semntfy'?'Guardei o lembrete'+q+', mas as notificações ainda não estão ligadas no Cloudflare.':'Guardei a tarefa, mas não consegui agendar o aviso. Verifica a ligação.')}
 
 /* ===== ESTIMATIVA DO ORDENADO ===== */
-const SALD={base:1200,vh:6.92,a50:50,a75:75,a100:100,sa:4.38,ss:11,irs:2.63};
+const SALD={base:1200,vh:6.92,a50:50,a75:75,a100:100,sa:4.38,ss:11,irs:2.7,bomb:10,nt:1.73};
 const sal=k=>{const v=S.cfg.sal&&S.cfg.sal[k];return v!=null?v:SALD[k]};
 let salAberto=false;
 function trabalhou(d){const r=S.trab[d]||{};if(['ferias','falta','folga'].includes(r.tipo))return false;return pcsDe(r).length>0||!!r.ini||!!r.fim||!!r.extra}
+function nocturnas(d){const r=S.trab[d]||{};if(r.tipo=='falta'||r.tipo=='folga')return 0;const P=pcsDe(r);if(P.length<2||P.length%2)return 0;let m=0;for(let k=0;k+1<P.length;k+=2){const a=mn(P[k]),b=mn(P[k+1]);if(b>a)m+=Math.max(0,Math.min(b,420)-a)}return Math.round(m/60)}
 function estSal(de,ate){const R=resumo(de,ate),dias=rng(de,ate).filter(trabalhou).length,vh=sal('vh');
- const e50=vh*(1+sal('a50')/100)*R.t50/60,e75=vh*(1+sal('a75')/100)*R.t75/60,e100=vh*(1+sal('a100')/100)*R.t100/60,ext=e50+e75+e100,base=sal('base'),bruto=base+ext,ss=bruto*sal('ss')/100,irs=bruto*sal('irs')/100,sa=dias*sal('sa');
- return{R,dias,e50,e75,e100,ext,base,bruto,ss,irs,sa,liq:bruto-ss-irs+sa}}
+ const e50=vh*(1+sal('a50')/100)*R.t50/60,e75=vh*(1+sal('a75')/100)*R.t75/60,e100=vh*(1+sal('a100')/100)*R.t100/60,ext=e50+e75+e100,base=sal('base'),nh=rng(de,ate).reduce((q,d)=>q+nocturnas(d),0),noc=nh*sal('nt'),bomb=sal('bomb'),bruto=base+bomb+ext+noc,ss=bruto*sal('ss')/100,irs=bruto*sal('irs')/100,sa=dias*sal('sa');
+ return{R,dias,e50,e75,e100,ext,base,nh,noc,bomb,bruto,ss,irs,sa,liq:bruto-ss-irs+sa}}
 function setSal(k,v){const n=Number(String(v).replace(',','.'));if(!(n>=0))return;S.cfg.sal=S.cfg.sal||{};S.cfg.sal[k]=n;save();render()}
 function usarEstimativa(ate){const E=estSal(...periodo(po)),k=ate.slice(0,7);M(k).ord=Math.round(E.liq*100)/100;save();vy=+k.slice(0,4);vm=+k.slice(5,7)-1;render();falar('Ordenado de '+new Date(ate+'T12:00').toLocaleDateString('pt-PT',{month:'long'})+' definido em '+fmt(E.liq)+' em Finanças.')}
 function salHTML(de,ate){const E=estSal(de,ate),mes=new Date(ate+'T12:00').toLocaleDateString('pt-PT',{month:'long'});
@@ -614,11 +615,11 @@ function salHTML(de,ate){const E=estSal(de,ate),mes=new Date(ate+'T12:00').toLoc
  const nr=(t,k)=>'<div class="r"><span>'+t+'</span><input type="number" step="0.01" value="'+sal(k)+'" onchange="setSal(\''+k+'\',this.value)"></div>';
  return'<details'+(salAberto?' open':'')+' ontoggle="salAberto=this.open"><summary>💶 Estimativa do ordenado</summary>'
  +l('Ordenado base',fmt(E.base))+l('Extras 50% ('+fh(E.R.t50)+')','+'+fmt(E.e50))+l('Extras 75% ('+fh(E.R.t75)+')','+'+fmt(E.e75))+l('Extras 100% ('+fh(E.R.t100)+')','+'+fmt(E.e100))
- +l('Total bruto',fmt(E.bruto))+l('Segurança social '+sal('ss')+'%','−'+fmt(E.ss))+l('IRS '+sal('irs')+'%','−'+fmt(E.irs))
+ +l('Trabalho nocturno ('+E.nh+' h × '+fmt(sal('nt'))+')','+'+fmt(E.noc))+(E.bomb?l('Subsídio de bombeiros','+'+fmt(E.bomb)):'')+l('Total bruto (sem alimentação)',fmt(E.bruto))+l('Segurança social '+sal('ss')+'%','−'+fmt(E.ss))+l('IRS '+sal('irs')+'%','−'+fmt(E.irs))
  +l('Subsídio de alimentação ('+E.dias+' dias × '+fmt(sal('sa'))+')','+'+fmt(E.sa))+l('Líquido estimado',fmt(E.liq),'sobra')
  +'<div class="ac"><button onclick="usarEstimativa(\''+ate+'\')">Usar como ordenado de '+mes+'</button></div>'
- +'<p class="lg">Conta os dias registados até agora. Extras pagas a +'+sal('a50')+'% / +'+sal('a75')+'% / +'+sal('a100')+'% sobre a hora. SS e IRS incidem sobre o base mais as extras; o subsídio de alimentação não tem descontos. Faltas em horas saem do banco, e faltas de dia inteiro ficam como férias, sem desconto.</p>'
- +'<p><b>Valores</b></p>'+nr('Ordenado base (€)','base')+nr('Valor da hora (€)','vh')+nr('Extra 1.ª hora (+%)','a50')+nr('Extra 2.ª hora (+%)','a75')+nr('Extras seguintes (+%)','a100')+nr('Subsídio alimentação/dia (€)','sa')+nr('Segurança social (%)','ss')+nr('IRS (%)','irs')+'</details>'}
+ +'<p class="lg">Conta os dias registados até agora. Extras pagas a +'+sal('a50')+'% / +'+sal('a75')+'% / +'+sal('a100')+'% sobre a hora. SS e IRS incidem sobre o base, o subsídio de bombeiros, as extras e o trabalho nocturno (1 h por dia entre as 00:00 e as 07:00); o subsídio de alimentação não tem descontos. Faltas em horas saem do banco, e faltas de dia inteiro ficam como férias, sem desconto.</p>'
+ +'<p><b>Valores</b></p>'+nr('Ordenado base (€)','base')+nr('Valor da hora (€)','vh')+nr('Extra 1.ª hora (+%)','a50')+nr('Extra 2.ª hora (+%)','a75')+nr('Extras seguintes (+%)','a100')+nr('Subsídio de bombeiros (€/mês)','bomb')+nr('Trabalho nocturno (€/hora)','nt')+nr('Subsídio alimentação/dia (€)','sa')+nr('Segurança social (%)','ss')+nr('IRS (%)','irs')+'</details>'}
 
 /* ===== TEMPO + DESPERTADOR ===== */
 const WC={0:['céu limpo','☀️'],1:['quase limpo','🌤️'],2:['parcialmente nublado','⛅'],3:['nublado','☁️'],45:['nevoeiro','🌫️'],48:['nevoeiro','🌫️'],51:['chuvisco','🌦️'],53:['chuvisco','🌦️'],55:['chuvisco forte','🌧️'],56:['chuvisco gelado','🌧️'],57:['chuvisco gelado','🌧️'],61:['chuva fraca','🌧️'],63:['chuva','🌧️'],65:['chuva forte','🌧️'],66:['chuva gelada','🌧️'],67:['chuva gelada','🌧️'],71:['neve fraca','❄️'],73:['neve','❄️'],75:['neve forte','❄️'],77:['neve','❄️'],80:['aguaceiros','🌦️'],81:['aguaceiros','🌦️'],82:['aguaceiros fortes','⛈️'],85:['aguaceiros de neve','❄️'],86:['aguaceiros de neve','❄️'],95:['trovoada','⛈️'],96:['trovoada com granizo','⛈️'],99:['trovoada com granizo','⛈️']};
