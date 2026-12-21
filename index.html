@@ -498,7 +498,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=51;let avisouV=false;
+const APP_V=52;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -645,7 +645,7 @@ function salHTML(de,ate){const E=estSal(de,ate),mes=new Date(ate+'T12:00').toLoc
 /* ===== COMPARAR COM O RECIBO ===== */
 let recAberto=false;
 const recDe=de=>(S.recibos&&S.recibos[de])||{};
-function setRec(de,k,v){S.recibos=S.recibos||{};const o=S.recibos[de]=S.recibos[de]||{},t=String(v).trim().replace(',','.');if(t===''){delete o[k]}else{const n=Number(t);if(!(n>=0)){return render()}o[k]=n}if(!Object.keys(o).length)delete S.recibos[de];save();render()}
+function setRec(de,k,v,ate){S.recibos=S.recibos||{};const o=S.recibos[de]=S.recibos[de]||{},t=String(v).trim().replace(',','.');if(t===''){delete o[k]}else{const n=Number(t);if(!(n>=0)){return render()}o[k]=n}if(ate)o.ate=ate;if(!['h50','h75','h100','noc','sa'].some(q=>o[q]!=null))delete S.recibos[de];save();render()}
 function limparRec(de){if(S.recibos&&S.recibos[de]&&confirm('Apagar o que escreveste do recibo deste período?')){delete S.recibos[de];save();render()}}
 function recCalc(de,ate){const E=estSal(de,ate),P=recDe(de),vh=sal('vh');
  return[['h50','Extras 50%',E.R.t50/60,vh*(1+sal('a50')/100),'h'],['h75','Extras 75%',E.R.t75/60,vh*(1+sal('a75')/100),'h'],['h100','Extras 100%',E.R.t100/60,vh*(1+sal('a100')/100),'h'],['noc','Horas nocturnas',E.nh,sal('nt'),'h'],['sa','Subsídio de alimentação',E.dias,sal('sa'),'d']]
@@ -655,14 +655,35 @@ function recTotais(R){const br=R.filter(x=>x.k!='sa').reduce((q,x)=>q+x.val,0),a
 function recTexto(de,ate){const R=recCalc(de,ate),T=recTotais(R),f=R.filter(x=>x.dif!=null&&x.dif>0.005);if(!f.length)return'Recibo do período '+dm(de)+' a '+dm(ate)+': as horas registadas e as pagas coincidem.';
  return'Período '+dm(de)+' a '+dm(ate)+'. Segundo os meus registos, faltam pagar: '+f.map(x=>recUn(x,x.dif)+' de '+x.nome.toLowerCase()+' (registei '+recUn(x,x.reg)+' e o recibo paga '+recUn(x,x.pag)+')').join('; ')+'. Valor bruto aproximado: '+fmt(T.br+(T.al>0?T.al:0))+'.'}
 function copiarRec(de,ate){const t=recTexto(de,ate);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent='Copiado! Podes colar numa mensagem para os recursos humanos.'},()=>{prompt('Copia este texto:',t)})}
+
+const recFim=de=>{const y=+de.slice(0,4),m=+de.slice(5,7)-1;return iso(CFG.pf<CFG.pi?new Date(y,m+1,CFG.pf):new Date(y,m,CFG.pf))};
+function recPeriodos(){return Object.keys(S.recibos||{}).sort().filter(de=>{const o=S.recibos[de]||{};return['h50','h75','h100','noc','sa'].some(k=>o[k]!=null)}).map(de=>({de,ate:S.recibos[de].ate||recFim(de),res:!!S.recibos[de].ok}))}
+function recGeral(){const ls=[];let fal=0,mais=0,al=0,alm=0,np=0;
+ for(const p of recPeriodos()){if(p.res)continue;np++;const R=recCalc(p.de,p.ate),f=R.filter(x=>x.dif!=null&&x.dif>0.005);
+  R.forEach(x=>{if(x.dif==null||Math.abs(x.dif)<0.005)return;if(x.k=='sa'){if(x.val>0)al+=x.val;else alm-=x.val}else if(x.val>0)fal+=x.val;else mais-=x.val});
+  if(f.length)ls.push({de:p.de,ate:p.ate,txt:f.map(x=>recUn(x,x.dif)+' de '+x.nome.toLowerCase()).join(', '),val:f.filter(x=>x.k!='sa').reduce((q,x)=>q+x.val,0)})}
+ return{ls,fal,mais,al,alm,np}}
+function irPeriodoRec(de){for(let k=-48;k<=12;k++){if(periodo(k)[0]==de){po=k;break}}recAberto=true;mudarPeriodo(0)}
+function resRec(de){if(!S.recibos||!S.recibos[de])return;S.recibos[de].ok=!S.recibos[de].ok;save();render()}
+function recTextoGeral(){const G=recGeral();if(!G.ls.length)return'Não tenho horas em falta nos recibos que comparei.';return'Horas por pagar, segundo os meus registos: '+G.ls.map(p=>dm(p.de)+' a '+dm(p.ate)+': '+p.txt).join('; ')+'. Valor bruto aproximado: '+fmt(G.fal)+'.'}
+function copiarRecGeral(){const t=recTextoGeral();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent='Copiado! Podes colar numa mensagem para os recursos humanos.'},()=>{prompt('Copia este texto:',t)})}
+function recGeralHTML(){const P=recPeriodos();if(!P.length)return'';const G=recGeral(),res=P.filter(p=>p.res).length;
+ return'<div class="fres"><b>📌 Em falta de todos os períodos</b>'
+ +(G.ls.length?G.ls.map(p=>'<div class="r"><span><a href="#" onclick="irPeriodoRec(\''+p.de+'\');return false">'+dm(p.de)+' a '+dm(p.ate)+'</a>: '+esc(p.txt)+'</span><b>'+fmt(p.val)+'</b></div>').join('')
+  +'<div class="r"><b>Total em falta (bruto)</b><b class="sobra">'+fmt(G.fal)+'</b></div>'
+  :'<div class="r"><span>✔ Nenhum período com horas em falta.</span></div>')
+ +(G.mais>0.005?'<div class="r lg"><span>Pago a mais (bruto)</span><b>'+fmt(G.mais)+'</b></div>':'')
+ +(G.al>0.005?'<div class="r lg"><span>Subsídio de alimentação em falta</span><b>'+fmt(G.al)+'</b></div>':'')
+ +'<p class="lg">'+(G.np)+' período'+(G.np==1?'':'s')+' em conta'+(res?', '+res+' dado'+(res==1?'':'s')+' como resolvido'+(res==1?'':'s'):'')+'. Só entram os períodos onde escreveste horas pagas.</p>'
+ +(G.ls.length?'<div class="ac"><button onclick="copiarRecGeral()">📋 Copiar tudo para reclamar</button></div>':'')+'</div>'}
 function recHTML(de,ate){const R=recCalc(de,ate),usado=R.some(x=>x.pag!=null),T=recTotais(R);
- const linha=x=>'<div class="r"><span>'+x.nome+' <span class="lg">registadas '+recUn(x,x.reg)+'</span></span><input type="number" step="0.5" inputmode="decimal" placeholder="pagas" value="'+(x.pag==null?'':x.pag)+'" onchange="setRec(\''+de+'\',\''+x.k+'\',this.value)"></div>'
+ const linha=x=>'<div class="r"><span>'+x.nome+' <span class="lg">registadas '+recUn(x,x.reg)+'</span></span><input type="number" step="0.5" inputmode="decimal" placeholder="pagas" value="'+(x.pag==null?'':x.pag)+'" onchange="setRec(\''+de+'\',\''+x.k+'\',this.value,\''+ate+'\')"></div>'
  +(x.dif==null?'':'<div class="r lg"><span>'+(Math.abs(x.dif)<0.005?'✔ certo':x.dif>0?'⚠ faltam pagar '+recUn(x,x.dif):'pagas a mais: '+recUn(x,-x.dif))+'</span><b>'+(Math.abs(x.dif)<0.005?'':(x.val>0?'+':'−')+fmt(Math.abs(x.val)))+'</b></div>');
- return'<details'+(recAberto?' open':'')+' ontoggle="recAberto=this.open"><summary>🧾 Comparar com o recibo</summary><p class="lg">Período '+dm(de)+' a '+dm(ate)+'. Escreve as horas que o recibo pagou deste período (deixa em branco o que não aparece) e vê o que falta ou sobra.</p>'
+ return'<details'+(recAberto?' open':'')+' ontoggle="recAberto=this.open"><summary>🧾 Comparar com o recibo</summary>'+recGeralHTML()+'<p class="lg">Período '+dm(de)+' a '+dm(ate)+'. Escreve as horas que este período recebeu, <b>em qualquer recibo</b> (também nos dos meses seguintes, se foram pagas atrasadas). Deixa em branco o que ainda não sabes.</p>'+(recDe(de).ok?'<p class="lg">✔ Dado como resolvido: não conta no total.</p>':'')
  +R.map(linha).join('')
  +(usado?'<div class="r"><b>'+(T.br>0.005?'Em falta (bruto)':T.br<-0.005?'Pago a mais (bruto)':'Extras e noites')+'</b><b class="sobra">'+(Math.abs(T.br)<0.005?'certo':fmt(Math.abs(T.br)))+'</b></div>'
   +(Math.abs(T.br)>=0.005?'<div class="r lg"><span>Líquido aproximado (depois de SS e IRS)'+(T.al?' e alimentação':'')+'</span><b>'+fmt(T.liq)+'</b></div>':'')
-  +(R.some(x=>x.dif!=null&&x.dif>0.005)?'<div class="ac"><button onclick="copiarRec(\''+de+'\',\''+ate+'\')">📋 Copiar para reclamar</button><button class="sec" onclick="limparRec(\''+de+'\')">Limpar</button></div>':'<div class="ac"><button class="sec" onclick="limparRec(\''+de+'\')">Limpar</button></div>')
+  +(R.some(x=>x.dif!=null&&x.dif>0.005)?'<div class="ac"><button onclick="copiarRec(\''+de+'\',\''+ate+'\')">📋 Copiar este período</button><button class="sec" onclick="resRec(\''+de+'\')">'+(recDe(de).ok?'Reabrir':'Dar como resolvido')+'</button><button class="sec" onclick="limparRec(\''+de+'\')">Limpar</button></div>':'<div class="ac"><button class="sec" onclick="limparRec(\''+de+'\')">Limpar</button></div>')
   :'')
  +'<p class="lg">O valor usa a hora e as percentagens da Estimativa do ordenado. Se o recibo junta dois períodos (por exemplo "2026/10" e "2026/11"), escreve em cada período só as horas que lhe correspondem.</p></details>'}
 
