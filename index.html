@@ -198,7 +198,7 @@ function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),t
   +((r.obs||d==sel||aut)?'<tr><td colspan="5">'+(aut?'<div class="lg">'+esc(aut)+'</div>':'')+'<input class="ob" placeholder="observações" value="'+escA(r.obs||'')+'" onchange="setObs(\''+d+'\',this.value)" onclick="event.stopPropagation()"></td></tr>':'')}).join('');
  return'<div class="top" style="justify-content:space-between"><button onclick="mudarPeriodo(-1)">‹</button><b>'+fpa(de)+' – '+fpa(ate)+'</b><button onclick="mudarPeriodo(1)">›</button></div>'
  +'<table><tr><th>Total 50%</th><th>Total 75%</th><th>Total 100%</th></tr><tr><td><b>'+fh(R.t50)+'</b></td><td><b>'+fh(R.t75)+'</b></td><td><b>'+fh(R.t100)+'</b></td></tr></table>'
- +saldosHTML()+salHTML(de,ate)
+ +saldosHTML()+salHTML(de,ate)+recHTML(de,ate)
  +'<table class="dias"><tr><th>Dia</th><th>Picagem</th><th>50%</th><th>75%</th><th>100%</th></tr>'+rows+'</table>'
  +dtit()
  +'<div class="ac"><button onclick="turno()">Picagem</button><button onclick="addHoras()">+ horas</button><button onclick="ferias()">Férias</button><button onclick="faltaDia()">Falta</button><button onclick="faltaHoras()">Faltei (h)</button><button onclick="limpaDia()">Limpar</button><button class="sec" onclick="bancoAj()">± banco</button><button class="sec" onclick="abrirDef()">⚙ saldos</button></div>'
@@ -498,7 +498,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=48;let avisouV=false;
+const APP_V=49;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -640,6 +640,31 @@ function salHTML(de,ate){const E=estSal(de,ate),mes=new Date(ate+'T12:00').toLoc
  +'<div class="ac"><button onclick="usarEstimativa(\''+ate+'\')">Usar como ordenado de '+mes+'</button></div>'
  +'<p class="lg">Conta os dias registados até agora. Extras pagas a +'+sal('a50')+'% / +'+sal('a75')+'% / +'+sal('a100')+'% sobre a hora. SS e IRS incidem sobre o base, o subsídio de bombeiros, as extras e o trabalho nocturno (1 h por dia entre as 00:00 e as 07:00); o subsídio de alimentação não tem descontos. Faltas em horas saem do banco, e faltas de dia inteiro ficam como férias, sem desconto.</p>'
  +'<p><b>Valores</b></p>'+nr('Ordenado base (€)','base')+nr('Valor da hora (€)','vh')+nr('Extra 1.º escalão (+%)','a50')+nr('Extra 2.º escalão (+%)','a75')+nr('Extras seguintes (+%)','a100')+nr('Subsídio de bombeiros (€/mês)','bomb')+nr('Trabalho nocturno (€/hora)','nt')+nr('Subsídio alimentação/dia (€)','sa')+nr('Segurança social (%)','ss')+nr('IRS (%)','irs')+'</details>'}
+
+
+/* ===== COMPARAR COM O RECIBO ===== */
+let recAberto=false;
+const recDe=de=>(S.recibos&&S.recibos[de])||{};
+function setRec(de,k,v){S.recibos=S.recibos||{};const o=S.recibos[de]=S.recibos[de]||{},t=String(v).trim().replace(',','.');if(t===''){delete o[k]}else{const n=Number(t);if(!(n>=0)){return render()}o[k]=n}if(!Object.keys(o).length)delete S.recibos[de];save();render()}
+function limparRec(de){if(S.recibos&&S.recibos[de]&&confirm('Apagar o que escreveste do recibo deste período?')){delete S.recibos[de];save();render()}}
+function recCalc(de,ate){const E=estSal(de,ate),P=recDe(de),vh=sal('vh');
+ return[['h50','Extras 50%',E.R.t50/60,vh*(1+sal('a50')/100),'h'],['h75','Extras 75%',E.R.t75/60,vh*(1+sal('a75')/100),'h'],['h100','Extras 100%',E.R.t100/60,vh*(1+sal('a100')/100),'h'],['noc','Horas nocturnas',E.nh,sal('nt'),'h'],['sa','Subsídio de alimentação',E.dias,sal('sa'),'d']]
+ .map(([k,nome,reg,taxa,u])=>{const pag=P[k]==null?null:P[k],dif=pag==null?null:Math.round((reg-pag)*100)/100;return{k,nome,reg,taxa,u,pag,dif,val:dif==null?0:dif*taxa}})}
+const recUn=(x,n)=>x.u=='h'?fh(Math.round(n*60)):(String(n).replace('.',',')+(n==1?' dia':' dias'));
+function recTotais(R){const br=R.filter(x=>x.k!='sa').reduce((q,x)=>q+x.val,0),al=(R.find(x=>x.k=='sa')||{}).val||0;return{br,al,liq:br*(1-sal('ss')/100-sal('irs')/100)+al}}
+function recTexto(de,ate){const R=recCalc(de,ate),T=recTotais(R),f=R.filter(x=>x.dif!=null&&x.dif>0.005);if(!f.length)return'Recibo do período '+dm(de)+' a '+dm(ate)+': as horas registadas e as pagas coincidem.';
+ return'Período '+dm(de)+' a '+dm(ate)+'. Segundo os meus registos, faltam pagar: '+f.map(x=>recUn(x,x.dif)+' de '+x.nome.toLowerCase()+' (registei '+recUn(x,x.reg)+' e o recibo paga '+recUn(x,x.pag)+')').join('; ')+'. Valor bruto aproximado: '+fmt(T.br+(T.al>0?T.al:0))+'.'}
+function copiarRec(de,ate){const t=recTexto(de,ate);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent='Copiado! Podes colar numa mensagem para os recursos humanos.'},()=>{prompt('Copia este texto:',t)})}
+function recHTML(de,ate){const R=recCalc(de,ate),usado=R.some(x=>x.pag!=null),T=recTotais(R);
+ const linha=x=>'<div class="r"><span>'+x.nome+' <span class="lg">registadas '+recUn(x,x.reg)+'</span></span><input type="number" step="0.5" inputmode="decimal" placeholder="pagas" value="'+(x.pag==null?'':x.pag)+'" onchange="setRec(\''+de+'\',\''+x.k+'\',this.value)"></div>'
+ +(x.dif==null?'':'<div class="r lg"><span>'+(Math.abs(x.dif)<0.005?'✔ certo':x.dif>0?'⚠ faltam pagar '+recUn(x,x.dif):'pagas a mais: '+recUn(x,-x.dif))+'</span><b>'+(Math.abs(x.dif)<0.005?'':(x.val>0?'+':'−')+fmt(Math.abs(x.val)))+'</b></div>');
+ return'<details'+(recAberto?' open':'')+' ontoggle="recAberto=this.open"><summary>🧾 Comparar com o recibo</summary><p class="lg">Período '+dm(de)+' a '+dm(ate)+'. Escreve as horas que o recibo pagou deste período (deixa em branco o que não aparece) e vê o que falta ou sobra.</p>'
+ +R.map(linha).join('')
+ +(usado?'<div class="r"><b>'+(T.br>0.005?'Em falta (bruto)':T.br<-0.005?'Pago a mais (bruto)':'Extras e noites')+'</b><b class="sobra">'+(Math.abs(T.br)<0.005?'certo':fmt(Math.abs(T.br)))+'</b></div>'
+  +(Math.abs(T.br)>=0.005?'<div class="r lg"><span>Líquido aproximado (depois de SS e IRS)'+(T.al?' e alimentação':'')+'</span><b>'+fmt(T.liq)+'</b></div>':'')
+  +(R.some(x=>x.dif!=null&&x.dif>0.005)?'<div class="ac"><button onclick="copiarRec(\''+de+'\',\''+ate+'\')">📋 Copiar para reclamar</button><button class="sec" onclick="limparRec(\''+de+'\')">Limpar</button></div>':'<div class="ac"><button class="sec" onclick="limparRec(\''+de+'\')">Limpar</button></div>')
+  :'')
+ +'<p class="lg">O valor usa a hora e as percentagens da Estimativa do ordenado. Se o recibo junta dois períodos (por exemplo "2026/10" e "2026/11"), escreve em cada período só as horas que lhe correspondem.</p></details>'}
 
 /* ===== TEMPO + DESPERTADOR ===== */
 const WC={0:['céu limpo','☀️'],1:['quase limpo','🌤️'],2:['parcialmente nublado','⛅'],3:['nublado','☁️'],45:['nevoeiro','🌫️'],48:['nevoeiro','🌫️'],51:['chuvisco','🌦️'],53:['chuvisco','🌦️'],55:['chuvisco forte','🌧️'],56:['chuvisco gelado','🌧️'],57:['chuvisco gelado','🌧️'],61:['chuva fraca','🌧️'],63:['chuva','🌧️'],65:['chuva forte','🌧️'],66:['chuva gelada','🌧️'],67:['chuva gelada','🌧️'],71:['neve fraca','❄️'],73:['neve','❄️'],75:['neve forte','❄️'],77:['neve','❄️'],80:['aguaceiros','🌦️'],81:['aguaceiros','🌦️'],82:['aguaceiros fortes','⛈️'],85:['aguaceiros de neve','❄️'],86:['aguaceiros de neve','❄️'],95:['trovoada','⛈️'],96:['trovoada com granizo','⛈️'],99:['trovoada com granizo','⛈️']};
