@@ -223,17 +223,22 @@ function abrirDef(){cfgAberto=true;render();setTimeout(()=>{const e=[...document
 function faltaDia(){if(!sel)return;const o=T(sel);o.tipo='falta';delete o.picagens;delete o.ini;delete o.fim;save();render()}
 function faltaHoras(){if(!sel)return;const v=pH(prompt('Quantas horas faltaste neste dia? (ex.: 2 ou 1:30; 0 para limpar)'));if(v===null||v<0)return;const o=T(sel);if(v==0)delete o.faltaMin;else o.faltaMin=v;limpo();save();render()}
 function defTrab(){const nr=(l,k,v,st)=>'<div class="r"><span>'+l+'</span><input type="number" '+(st||'')+' value="'+v+'" onchange="setCfg(\''+k+'\',this.value)"></div>';
- return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turno normal '+turnoDe({}).ini+'–'+turnoDe({}).fim+' (pausa de '+CFG.pausa+' min). Antes e depois do turno contam só blocos completos de '+CFG.tol+' min (ex.: picar 62 min antes conta 60). Dentro do turno, o tempo sem picagem (fora da pausa) desconta do banco de horas em blocos de '+CFG.tol+' min. Aos fins de semana e feriados conta tudo, menos a pausa se passar de '+(CFG.limiar/60)+' h.</p><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
+ return'<details'+(cfgAberto?' open':'')+' ontoggle="cfgAberto=this.open"><summary>⚙ Definições do trabalho</summary><p class="lg">Turno normal '+turnoDe({}).ini+'–'+turnoDe({}).fim+' (pausa de '+CFG.pausa+' min). Antes e depois do turno contam só blocos completos de '+CFG.tol+' min (ex.: picar 62 min antes conta 60). Dentro do turno, o tempo sem picagem (fora da pausa) desconta do banco de horas em blocos de '+CFG.tol+' min. '+diasEsp()+' conta tudo, menos a pausa se passar de '+(CFG.limiar/60)+' h.</p><p class="lg">Turnos (★ = padrão). Ao mudar um horário, as horas extra recalculam.</p>'
  +CFG.turnos.map((t,i)=>'<div class="tr2"><div class="tr2a"><button class="xb" title="turno padrão" onclick="padraoTurno('+i+')">'+(t.n==CFG.padrao?'★':'☆')+'</button><input value="'+escA(t.n)+'" onchange="setTurno('+i+',\'n\',this.value)">'+(CFG.turnos.length>1?'<button class="xb" onclick="delTurno('+i+')">🗑</button>':'')+'</div><div class="tr2b"><input type="time" value="'+t.ini+'" onchange="setTurno('+i+',\'ini\',this.value)"><span>–</span><input type="time" value="'+t.fim+'" onchange="setTurno('+i+',\'fim\',this.value)"><span class="lg">pausa às</span><input type="time" value="'+(t.pa||CFG.pausaIni)+'" onchange="setTurno('+i+',\'pa\',this.value)"></div></div>').join('')
  +'<div class="ac"><button onclick="novoTurno()">+ turno</button></div>'
  +'<p><b>Banco de horas e férias</b></p><div class="r"><span>Banco de horas agora</span><b>'+(bancoSaldo()==null?'não definido':fhs(bancoSaldo()))+'</b></div><div class="ac"><button class="sec" onclick="bancoDef()">Definir saldo</button><button class="sec" onclick="bancoAj()">± horas</button></div>'+nr('Dias de férias do ano','feriasTotal',S.cfg.feriasTotal==null?'':S.cfg.feriasTotal)
  +nr('Pausa (min)','pausa',CFG.pausa)+nr('Pausa se passar de (horas)','limiar',CFG.limiar/60,'step="0.5"').replace("setCfg('limiar',this.value)","setCfg('limiar',this.value*60)")
- +nr('Tolerância (min)','tol',CFG.tol)+nr('Atraso tolerado (min)','atraso',CFG.atraso)+nr('Folha começa no dia','pi',CFG.pi,'min="1" max="31"')+nr('Folha termina no dia','pf',CFG.pf,'min="1" max="31"')+'</details>'}
+ +nr('Tolerância (min)','tol',CFG.tol)+nr('Atraso tolerado (min)','atraso',CFG.atraso)+nr('Folha começa no dia','pi',CFG.pi,'min="1" max="31"')+nr('Folha termina no dia','pf',CFG.pf,'min="1" max="31"')+'<p><b>Extras, fins de semana e noite</b></p>'+nr('Extras: 1.º escalão (min)','esc1',CFG.esc1)+nr('Extras: 2.º escalão (min)','esc2',CFG.esc2)+'<p class="lg">As extras de cada dia contam no 1.º escalão (+'+sal('a50')+'%), depois no 2.º (+'+sal('a75')+'%), e o que passar conta no 3.º (+'+sal('a100')+'%). Os valores em % mudam na Estimativa do ordenado.</p>'+'<div class="r"><span>Sábado conta tudo como extra</span>'+btn("togFds('sab')",CFG.sab?'☑':'☐')+'</div><div class="r"><span>Domingo conta tudo como extra</span>'+btn("togFds('dom')",CFG.dom?'☑':'☐')+'</div>'+'<div class="r"><span>Feriados da tua terra (dd/mm)</span><input type="text" placeholder="ex.: 13/06, 24/06" value="'+((S.cfg.ferX||[]).map(x=>x.slice(3)+'/'+x.slice(0,2)).join(', '))+'" onchange="setFerX(this.value)"></div>'+'<div class="r"><span>Trabalho nocturno: começa às</span><input type="time" value="'+hm2(CFG.ntIni)+'" onchange="setHoraCfg(\'ntIni\',this.value)"></div><div class="r"><span>Trabalho nocturno: acaba às</span><input type="time" value="'+hm2(CFG.ntFim)+'" onchange="setHoraCfg(\'ntFim\',this.value)"></div>'+'</details>'}
 function tsEd(){return S.cfg.turnos=(S.cfg.turnos&&S.cfg.turnos.length)?S.cfg.turnos:[{n:'Normal',ini:'06:00',fim:'14:30'}]}
 function setTurno(i,k,v){const ts=tsEd(),t=ts[i];if(!t)return;if(k=='n'){v=v.trim();if(!v||ts.some((x,j)=>j!=i&&norm(x.n)==norm(v)))return render();Object.values(S.trab).forEach(r=>{if(r.turno==t.n)r.turno=v});if(CFG.padrao==t.n)S.cfg.padrao=v;t.n=v}else if(/^\d{2}:\d{2}$/.test(v))t[k]=v;save();render()}
 function padraoTurno(i){const ts=tsEd();S.cfg.padrao=ts[i].n;Object.values(S.trab).forEach(r=>{if(r.turno==S.cfg.padrao)delete r.turno});save();render()}
 function delTurno(i){const ts=tsEd();if(ts.length<2||!confirm('Apagar o turno "'+ts[i].n+'"?'))return;const n=ts[i].n;ts.splice(i,1);if(S.cfg.padrao==n)S.cfg.padrao=ts[0].n;Object.values(S.trab).forEach(r=>{if(r.turno==n)delete r.turno});save();render()}
 function novoTurno(){const n=(prompt('Nome do turno (ex.: Tarde):')||'').trim();if(!n)return;const ts=tsEd();if(ts.some(x=>norm(x.n)==norm(n)))return;ts.push({n,ini:'14:30',fim:'23:00'});save();render()}
+const hm2=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+function diasEsp(){const f=CFG.sab&&CFG.dom?'Aos sábados, domingos e feriados':CFG.sab?'Aos sábados e feriados':CFG.dom?'Aos domingos e feriados':'Nos feriados';return f}
+function togFds(k){S.cfg[k]=!CFG[k];save();render()}
+function setHoraCfg(k,v){if(!/^\d{1,2}:\d{2}$/.test(v))return render();S.cfg[k]=mn(v);save();render()}
+function setFerX(v){const L=[];for(const p of String(v).split(/[,;\s]+/).filter(Boolean)){const m=/^(\d{1,2})[\/\-.](\d{1,2})$/.exec(p);if(!m||+m[1]<1||+m[1]>31||+m[2]<1||+m[2]>12){alert('Escreve as datas assim: 13/06, 24/06');return render()}L.push(pad(+m[2])+'-'+pad(+m[1]))}S.cfg.ferX=[...new Set(L)];save();render()}
 function setCfg(k,v){const n=Number(v);if(!(n>=0))return;if((k=='pi'||k=='pf')&&!(n>=1&&n<=31))return;S.cfg[k]=Math.round(n);if(k=='pi'||k=='pf')po=0;save();render()}
 function setTurnoDia(v){if(!sel)return;const o=T(sel);if(v==CFG.padrao)delete o.turno;else o.turno=v;limpo();save();render()}
 const totL=l=>l.itens.reduce((q,x)=>q+(x.preco>0?x.preco:0),0);
@@ -268,6 +273,7 @@ function pts(id,nx){const k=id.slice(0,7);
  if(tab=='agenda'){const E=S.eventos.filter(e=>e.data==id),ic=E.map(e=>iconeDe(e.desc)).find(Boolean);return(ic?'<b class="ic">'+ic+'</b>':'<i class="e"></i>'.repeat(Math.min(E.length,2)))+(S.tarefas.some(t=>!t.feita&&t.data==id)?'<i class="ta"></i>':'')}
  if(tab=='trab'){const r=S.trab[id]||{},dow=new Date(id+'T12:00').getDay(),fer=feriado(id)||r.tipo=='feriado';return(fer?'<i class="fe"></i>':dow==6?'<i class="sab"></i>':dow==0?'<i class="dom"></i>':'')+(r.tipo=='ferias'?'<i class="f"></i>':'')+(r.ini||r.fim||r.extra?'<i class="t"></i>':'')}return''}
 const CFG={get tol(){return S.cfg&&S.cfg.tol!=null?S.cfg.tol:30},get pausa(){return S.cfg.pausa??30},get limiar(){return S.cfg.limiar??300},get pi(){return S.cfg.pi||21},get pf(){return S.cfg.pf||20},
+ get esc1(){return S.cfg.esc1??60},get esc2(){return S.cfg.esc2??60},get sab(){return S.cfg.sab!==false},get dom(){return S.cfg.dom!==false},get ntIni(){return S.cfg.ntIni??0},get ntFim(){return S.cfg.ntFim??420},
  get pausaIni(){return S.cfg.pausaIni||'11:00'},get atraso(){return S.cfg.atraso??0},get turnos(){return S.cfg.turnos&&S.cfg.turnos.length?S.cfg.turnos:[{n:'Normal',ini:'06:00',fim:'14:30'}]},get padrao(){return S.cfg.padrao||this.turnos[0].n}};
 const turnoDe=r=>CFG.turnos.find(t=>t.n==(r.turno||CFG.padrao))||CFG.turnos[0];
 const escA=s=>esc(s).replace(/"/g,'&quot;');
@@ -277,14 +283,14 @@ const FC={};
 function feriado(d){const y=+d.slice(0,4);if(!FC[y]){const f=new Set(['01-01','04-25','05-01','06-10','08-15','10-05','11-01','12-01','12-08','12-25']);
   const a=y%19,b=Math.floor(y/100),c=y%100,dd=Math.floor(b/4),e=b%4,g=Math.floor((8*b+13)/25),h=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*mm+114)/31),dia=((h+l-7*mm+114)%31)+1;
   [-2,0,60].forEach(n=>f.add(new Date(Date.UTC(y,mes-1,dia+n)).toISOString().slice(5,10)));FC[y]=f}
- return FC[y].has(d.slice(5))}
+ return FC[y].has(d.slice(5))||((S.cfg&&S.cfg.ferX)||[]).includes(d.slice(5))}
 const pcsDe=r=>r.picagens&&r.picagens.length?r.picagens:[r.ini,r.fim].filter(Boolean);
 function normPics(lista,T0){const I=mn(T0.ini);let F=mn(T0.fim);if(F<=I)F+=1440;let L=lista.map(mn);if(F>1440)L=L.map(t=>t<I-720?t+1440:t);return L.sort((a,b)=>a-b)}
 function syncPics(o){const L=o.picagens||[];if(L.length){o.ini=L[0];if(L.length>=2&&L.length%2==0)o.fim=L[L.length-1];else delete o.fim}else{delete o.picagens;delete o.ini;delete o.fim}}
-function calc(d){const r=S.trab[d]||{},dow=new Date(d+'T12:00').getDay(),fer=feriado(d)||r.tipo=='feriado',esp=dow==0||dow==6||fer;
+function calc(d){const r=S.trab[d]||{},dow=new Date(d+'T12:00').getDay(),fer=feriado(d)||r.tipo=='feriado',esp=(dow==0&&CFG.dom)||(dow==6&&CFG.sab)||fer;
  if(r.tipo=='ferias'||r.tipo=='folga'||r.tipo=='falta'){let ot=0;
   if(r.tipo!='falta'){const P=pcsDe(r);if(P.length>=2&&P.length%2==0){const M=normPics(P,turnoDe(r));let tot=0;for(let k=0;k+1<M.length;k+=2)if(M[k+1]>M[k])tot+=M[k+1]-M[k];if(tot>CFG.limiar&&M.length==2)tot-=CFG.pausa;ot=Math.floor(tot/CFG.tol)*CFG.tol}}
-  return{ot,t50:Math.min(ot,60),t75:Math.min(Math.max(ot-60,0),60),t100:Math.max(ot-120,0),fer,tipo:r.tipo,bc:0,gaps:[]}}
+  return{ot,t50:Math.min(ot,CFG.esc1),t75:Math.min(Math.max(ot-CFG.esc1,0),CFG.esc2),t100:Math.max(ot-CFG.esc1-CFG.esc2,0),fer,tipo:r.tipo,bc:0,gaps:[]}}
  let ot=r.extra||0,bc=r.faltaMin||0;const gaps=[],P=pcsDe(r);
  if(P.length>=2&&P.length%2==0){const T0=turnoDe(r),I=mn(T0.ini);let F=mn(T0.fim);if(F<=I)F+=1440;
   const M=normPics(P,T0),pr=[];for(let k=0;k+1<M.length;k+=2)if(M[k+1]>M[k])pr.push([M[k],M[k+1]]);
@@ -295,7 +301,7 @@ function calc(d){const r=S.trab[d]||{},dow=new Date(d+'T12:00').getDay(),fer=fer
     let PI=mn(T0.pa||CFG.pausaIni);if(F>1440&&PI<I)PI+=1440;const PF=PI+CFG.pausa,segs=(PI>=I&&PF<=F)?[[I,PI],[PF,F]]:[[I,F]];
     for(const sg of segs){let cur=[sg];for(const [s0,e0] of pr){const nx=[];for(const [x,y] of cur){if(e0<=x||s0>=y){nx.push([x,y]);continue}if(s0>x)nx.push([x,s0]);if(e0<y)nx.push([e0,y])}cur=nx}
      cur.forEach(([x,y])=>{const g=y-x;if(g>CFG.atraso){bc+=Math.ceil(g/B)*B;gaps.push([x,y])}})}}}}
- return{ot,t50:Math.min(ot,60),t75:Math.min(Math.max(ot-60,0),60),t100:Math.max(ot-120,0),fer,tipo:r.tipo,bc,gaps}}
+ return{ot,t50:Math.min(ot,CFG.esc1),t75:Math.min(Math.max(ot-CFG.esc1,0),CFG.esc2),t100:Math.max(ot-CFG.esc1-CFG.esc2,0),fer,tipo:r.tipo,bc,gaps}}
 function autoObs(d){const r=S.trab[d]||{},P=pcsDe(r),c=calc(d),m=[];for(let k=1;k<P.length-1;k+=2)m.push('Saída '+P[k]+(P[k+1]?' · Entrada '+P[k+1]:''));
  if(r.faltaMin)m.push('Falta de '+fh(r.faltaMin));
  return m.join(' · ')+(c.bc?(m.length?' → ':'')+'banco −'+fh(c.bc):'')}
@@ -313,7 +319,7 @@ function addHoras(){if(!sel)return;const h=num(prompt('Horas extra a acrescentar
 function ferias(){if(!sel)return;const a=parseInt(prompt('Férias até ao dia (número; vazio = só este dia):')||'');let fim=sel;
  if(a>=1&&a<=31){let d=new Date(sel+'T12:00');for(let i=0;i<62;i++){if(d.getDate()==a){fim=iso(d);break}d=new Date(d.getTime()+864e5)}}
  rng(sel,fim).forEach(d=>{T(d).tipo='ferias'});save();render()}
-function tolerancia(){const v=parseInt(prompt('Minutos de tolerância antes das 6h00 e depois das 14h30 (agora '+CFG.tol+'):'));if(v>=0){S.cfg=S.cfg||{};S.cfg.tol=v;save();render()}}
+function tolerancia(){const v=parseInt(prompt('Minutos de tolerância antes e depois do turno (agora '+CFG.tol+'):'));if(v>=0){S.cfg=S.cfg||{};S.cfg.tol=v;save();render()}}
 function limpaDia(){if(sel&&S.trab[sel]&&confirm('Apagar o registo de '+fp(sel)+'?')){delete S.trab[sel];save();render()}}
 function setObs(d,v){const o=T(d);if(v.trim())o.obs=v.trim();else delete o.obs;limpo();save()}
 const uid=()=>Date.now()+Math.random().toString(36).slice(2,6);
@@ -492,7 +498,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=47;let avisouV=false;
+const APP_V=48;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -617,7 +623,8 @@ const SALD={base:0,vh:0,a50:0,a75:0,a100:0,sa:0,ss:0,irs:0,bomb:0,nt:0};
 const sal=k=>{const v=S.cfg.sal&&S.cfg.sal[k];return v!=null?v:SALD[k]};
 let salAberto=false;
 function trabalhou(d){const r=S.trab[d]||{};if(['ferias','falta','folga'].includes(r.tipo))return false;return pcsDe(r).length>0||!!r.ini||!!r.fim||!!r.extra}
-function nocturnas(d){const r=S.trab[d]||{};if(r.tipo=='falta'||r.tipo=='folga')return 0;const P=pcsDe(r);if(P.length<2||P.length%2)return 0;let m=0;for(let k=0;k+1<P.length;k+=2){const a=mn(P[k]),b=mn(P[k+1]);if(b>a)m+=Math.max(0,Math.min(b,420)-a)}return Math.round(m/60)}
+const nocMin=(a,b)=>{const S0=CFG.ntIni,E0=CFG.ntFim,ov=(x,y)=>Math.max(0,Math.min(b,y)-Math.max(a,x));return S0<E0?ov(S0,E0):S0>E0?ov(S0,1440)+ov(0,E0):0};
+function nocturnas(d){const r=S.trab[d]||{};if(r.tipo=='falta'||r.tipo=='folga')return 0;const P=pcsDe(r);if(P.length<2||P.length%2)return 0;let m=0;for(let k=0;k+1<P.length;k+=2){const a=mn(P[k]),b=mn(P[k+1]);if(b>a)m+=nocMin(a,b)}return Math.round(m/60)}
 function estSal(de,ate){const R=resumo(de,ate),dias=rng(de,ate).filter(trabalhou).length,vh=sal('vh');
  const e50=vh*(1+sal('a50')/100)*R.t50/60,e75=vh*(1+sal('a75')/100)*R.t75/60,e100=vh*(1+sal('a100')/100)*R.t100/60,ext=e50+e75+e100,base=sal('base'),nh=rng(de,ate).reduce((q,d)=>q+nocturnas(d),0),noc=nh*sal('nt'),bomb=sal('bomb'),bruto=base+bomb+ext+noc,ss=bruto*sal('ss')/100,irs=bruto*sal('irs')/100,sa=dias*sal('sa');
  return{R,dias,e50,e75,e100,ext,base,nh,noc,bomb,bruto,ss,irs,sa,liq:bruto-ss-irs+sa}}
@@ -632,7 +639,7 @@ function salHTML(de,ate){const E=estSal(de,ate),mes=new Date(ate+'T12:00').toLoc
  +l('Subsídio de alimentação ('+E.dias+' dias × '+fmt(sal('sa'))+')','+'+fmt(E.sa))+l('Líquido estimado',fmt(E.liq),'sobra')
  +'<div class="ac"><button onclick="usarEstimativa(\''+ate+'\')">Usar como ordenado de '+mes+'</button></div>'
  +'<p class="lg">Conta os dias registados até agora. Extras pagas a +'+sal('a50')+'% / +'+sal('a75')+'% / +'+sal('a100')+'% sobre a hora. SS e IRS incidem sobre o base, o subsídio de bombeiros, as extras e o trabalho nocturno (1 h por dia entre as 00:00 e as 07:00); o subsídio de alimentação não tem descontos. Faltas em horas saem do banco, e faltas de dia inteiro ficam como férias, sem desconto.</p>'
- +'<p><b>Valores</b></p>'+nr('Ordenado base (€)','base')+nr('Valor da hora (€)','vh')+nr('Extra 1.ª hora (+%)','a50')+nr('Extra 2.ª hora (+%)','a75')+nr('Extras seguintes (+%)','a100')+nr('Subsídio de bombeiros (€/mês)','bomb')+nr('Trabalho nocturno (€/hora)','nt')+nr('Subsídio alimentação/dia (€)','sa')+nr('Segurança social (%)','ss')+nr('IRS (%)','irs')+'</details>'}
+ +'<p><b>Valores</b></p>'+nr('Ordenado base (€)','base')+nr('Valor da hora (€)','vh')+nr('Extra 1.º escalão (+%)','a50')+nr('Extra 2.º escalão (+%)','a75')+nr('Extras seguintes (+%)','a100')+nr('Subsídio de bombeiros (€/mês)','bomb')+nr('Trabalho nocturno (€/hora)','nt')+nr('Subsídio alimentação/dia (€)','sa')+nr('Segurança social (%)','ss')+nr('IRS (%)','irs')+'</details>'}
 
 /* ===== TEMPO + DESPERTADOR ===== */
 const WC={0:['céu limpo','☀️'],1:['quase limpo','🌤️'],2:['parcialmente nublado','⛅'],3:['nublado','☁️'],45:['nevoeiro','🌫️'],48:['nevoeiro','🌫️'],51:['chuvisco','🌦️'],53:['chuvisco','🌦️'],55:['chuvisco forte','🌧️'],56:['chuvisco gelado','🌧️'],57:['chuvisco gelado','🌧️'],61:['chuva fraca','🌧️'],63:['chuva','🌧️'],65:['chuva forte','🌧️'],66:['chuva gelada','🌧️'],67:['chuva gelada','🌧️'],71:['neve fraca','❄️'],73:['neve','❄️'],75:['neve forte','❄️'],77:['neve','❄️'],80:['aguaceiros','🌦️'],81:['aguaceiros','🌦️'],82:['aguaceiros fortes','⛈️'],85:['aguaceiros de neve','❄️'],86:['aguaceiros de neve','❄️'],95:['trovoada','⛈️'],96:['trovoada com granizo','⛈️'],99:['trovoada com granizo','⛈️']};
