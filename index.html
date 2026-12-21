@@ -102,13 +102,10 @@ const num=v=>parseFloat(String(v).replace(',','.')),fmt=n=>n.toFixed(2).replace(
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=s=>String(s).replace(/</g,'&lt;');
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-S=S||{url:'',meses:{},fixos:[
-{id:'irs',nome:'IRS',valor:89.58,dia:1},{id:'renda',nome:'Renda',valor:467,dia:2},
-{id:'campismo',nome:'Campismo',valor:155,dia:3},{id:'digi',nome:'Digi',valor:15,dia:4},
-{id:'edp',nome:'EDP',valor:10,dia:19},{id:'gym',nome:'Ginásio',valor:19.2,inicio:'2026-12-11',cada:14}]};
-function garantir(){S.eventos=S.eventos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}S.tarefas=S.tarefas||[];S.metas=S.metas||[];S.faturas=S.faturas||[];if(!S.cfg.esp){S.cfg.esp=1;S.fixos.forEach(f=>{if(f.id=='renda'||f.id=='campismo')f.espera=true})}}garantir();
+S=S||{url:'',meses:{},fixos:[]};
+function garantir(){S.eventos=S.eventos||[];S.fixos=S.fixos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}if(!(S.cfg||{}).salv){S.cfg=S.cfg||{};const velho=Object.keys(S.meses||{}).length||Object.keys(S.trab||{}).length||S.fixos.length||S.sync;if(velho)S.cfg.sal=Object.assign({base:1200,vh:6.92,a50:50,a75:75,a100:100,sa:4.38,ss:11,irs:2.7,bomb:10,nt:1.73},S.cfg.sal||{});S.cfg.salv=1}S.tarefas=S.tarefas||[];S.metas=S.metas||[];S.faturas=S.faturas||[];if(!S.cfg.esp){S.cfg.esp=1;S.fixos.forEach(f=>{if(f.id=='renda'||f.id=='campismo')f.espera=true})}}garantir();
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-const save=()=>{S.mod=Date.now();persist();agendaSync()};
+const save=()=>{S.mod=Date.now();persist();agendaSync()};persist();
 const M=k=>{const q=S.meses[k]=S.meses[k]||{ord:null,aj:{},ex:[]};q.rec=q.rec||[];q.pago=q.pago||{};return q};
 function ocorr(f,a,m){const r=[];if(f.desde&&a+'-'+pad(m+1)<f.desde)return r;
  if(f.dia)r.push(new Date(a,m,Math.min(f.dia,new Date(a,m+1,0).getDate())));
@@ -495,7 +492,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=44;let avisouV=false;
+const APP_V=45;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -608,7 +605,7 @@ async function lembrete(c){const hr=c.hora||'';if(!hr)return falar('A que horas 
  falar(/^kv:/.test(r)?'ATENÇÃO: o serviço de avisos recusou o agendamento ('+r.slice(3).trim()+'). O lembrete ficou guardado, mas pode não tocar.':r=='ok'?'Lembrete guardado'+q+': '+t.t+'.':r=='semntfy'?'Guardei o lembrete'+q+', mas as notificações ainda não estão ligadas no Cloudflare.':'Guardei a tarefa, mas não consegui agendar o aviso. Verifica a ligação.')}
 
 /* ===== ESTIMATIVA DO ORDENADO ===== */
-const SALD={base:1200,vh:6.92,a50:50,a75:75,a100:100,sa:4.38,ss:11,irs:2.7,bomb:10,nt:1.73};
+const SALD={base:0,vh:0,a50:0,a75:0,a100:0,sa:0,ss:0,irs:0,bomb:0,nt:0};
 const sal=k=>{const v=S.cfg.sal&&S.cfg.sal[k];return v!=null?v:SALD[k]};
 let salAberto=false;
 function trabalhou(d){const r=S.trab[d]||{};if(['ferias','falta','folga'].includes(r.tipo))return false;return pcsDe(r).length>0||!!r.ini||!!r.fim||!!r.extra}
