@@ -498,7 +498,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=49;let avisouV=false;
+const APP_V=50;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -509,7 +509,7 @@ const keep={url:S.url,sync:S.sync,senha:S.senha,uso:S.uso,falhas:S.falhas};S=Obj
 
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
-const usoHTML=()=>{const q=S.uso;if(!q||!q.n)return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+q.n+' pedidos · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
+const usoHTML=()=>{const q=S.uso;if(!q||!(q.n||q.loc))return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+(q.n||0)+' pedidos'+(q.n?' · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída':'')+(q.loc?' · '+q.loc+' frases simples feitas sem IA (grátis)':'')+'. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
 function setCor(v){S.cfg.cor=v=='padrao'?null:v;save();aplicarCores();render()}
 function novaCor(h){h=h.toLowerCase();const a=slots().filter(x=>x!=h);a.unshift(h);S.cfg.cores=a.slice(0,7);S.cfg.cor=h;save();aplicarCores();render()}
 function setTema(t){S.cfg.tema=t;save();aplicarCores();render()}
@@ -854,9 +854,26 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
   if(c.acao=='apagar_despesa'){mm.ex.splice(i,1);save();return falar('Apaguei a despesa '+x.desc+'.')}
   x.v=c.valor;save();return falar(x.desc+' corrigido para '+fmt(c.valor)+'.')}
  falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.')}
+
+/* ===== FRASES SIMPLES SEM IA (grátis) ===== */
+const LF_NAO=/\b(ontem|anteontem|amanha|depois|dia|semana|mes|segunda|terca|quarta|quinta|sexta|sabado|domingo|marca|lembra|lembrete|adiciona|apaga|compra|compras|cria|poe|tarefa|ordenado|recebi|ganhei|salario|entrada|fatura|meta|lista|corrige|altera|muda|tira|remove|despertador|alarme|hora|horas|consulta|compromisso|evento|reuniao|mais|menos|ja|ate|todos|todas|hoje|custa|custou|custar|vale|valor|preco|pago|paga|gasto|tenho|tem|quero|preciso|foi|era|sao|fica|ficou|deve|devo|devia|mete|meto|poe|tirei|levantei|transferi|dei|recebeu|cobrou)\b/;
+function localFast(txt){
+ const s=String(txt||'').trim().toLowerCase().replace(/[?!;]+/g,' ').replace(/[.,]+(?!\d)/g,' ').replace(/\s+/g,' ').trim();if(!s||s.length>60)return null;
+ const n=norm(s);
+ let m=/^quanto (?:e que )?(?:me )?(?:sobra|resta)(?: (?:este|neste) mes)?$/.exec(n);if(m)return{acao:'sobra'};
+ m=/^(?:como esta o tempo|qual e a previsao(?: do tempo)?|previsao(?: do tempo)?|o tempo|tempo|vai chover)(?: (hoje|amanha))?$/.exec(n);if(m)return m[1]=='amanha'?{acao:'tempo',periodo:'amanha'}:{acao:'tempo'};
+ m=/^(?:previsao|tempo|previsao do tempo)(?: (?:da|para a|desta) semana)$/.exec(n);if(m)return{acao:'tempo',periodo:'semana'};
+ const V='(\\d+(?:[.,]\\d{1,2})?)',E='\\s*(?:euros?|€)';
+ let v=null,d=null;
+ m=new RegExp('^(?:gastei|paguei|despesa(?: de)?)\\s+'+V+E+'(?:\\s+(?:(?:em|no|na|nos|nas|de|do|da|com|para|a)\\s+)?([\\p{L}\' ]{1,30}))?$','u').exec(s);
+ if(m){v=num(m[1]);d=(m[2]||'despesa').trim()}
+ else{m=new RegExp('^([\\p{L}\' ]{2,30}?)\\s+'+V+E+'$','u').exec(s);if(m){v=num(m[2]);d=m[1].trim();if(d.split(' ').length>2)return null}}
+ if(v==null||!(v>0)||v>20000||!d||LF_NAO.test(norm(d))||d.split(' ').length>4)return null;
+ return{acao:'despesa',desc:d,valor:v}}
 async function enviar(txt,alts){if(!txt)return;t.value='';document.body.classList.remove('tx');ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();persist()}
  const p=pend;pend=null;
+ if(!p){const la=localFast(txt);if(la){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.loc=(q.loc||0)+1;persist();executar({acoes:[la]});return}}
  try{const corpo=JSON.stringify({texto:txt,hoje:iso(new Date()),nomes:S.fixos.map(f=>f.nome),ctx:contexto(),pendente:p,hist:hist,alts:(alts||[]).filter((a,i,L)=>a&&L.indexOf(a)==i)});let r=await fetch(S.url,{method:'POST',headers:{'x-senha':S.senha||''},body:corpo});
   if(r.status==401){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();r=await fetch(S.url,{method:'POST',headers:{'x-senha':S.senha},body:corpo})}}
   const jr=await r.json();if(jr.erro=='senha'){S.senha='';persist();return falar('Palavra-passe errada. Tenta outra vez.')};
