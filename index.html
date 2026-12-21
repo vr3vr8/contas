@@ -61,7 +61,7 @@ input[type=color]{flex:none;width:44px;height:36px;padding:2px}
 .r select{font-size:1rem;padding:6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid #8886}
 .ob{width:100%;box-sizing:border-box;font-size:.9rem;padding:6px}
 .dia{display:flex;gap:10px;border-bottom:1px solid #8883;padding:6px 0}
-.dia .dd{flex:none;width:46px;font-weight:600}
+.dia .dd{flex:none;width:46px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}.dia .dd::after{content:'+';opacity:.4;margin-left:3px;font-weight:400}
 .dia .dl,.dl{flex:1;min-width:0}
 .dia.vz{padding:3px 0;opacity:.5}
 .dia.hoje{background:#8881;border-radius:8px}
@@ -147,7 +147,7 @@ function itDesp(x,hj){const s=saiu(x,hj);
  const df=x.f?"delF('"+x.f+"')":x.e?"delEvV('"+x.e+"')":'delEx('+x.i+')';
  return'<div class="it"><span class="nm"'+nm+'>'+esc(x.n)+(x.e?' <small>(agenda)</small>':'')+'</span><button class="vb" onclick="'+vf+'">'+fmt(x.v)+'</button>'+slot+btn(df,'🗑')+'</div>'}
 function listaDias(L,mm){const hj=iso(new Date()),D=movs(L,mm),n=new Date(vy,vm+1,0).getDate();let h='';
- for(let d=1;d<=n;d++){const id=key(vy,vm)+'-'+pad(d),its=D.filter(x=>x.d==id),cls=id==hj?' hoje':'',dd='<div class="dd">'+pad(d)+'</div>';
+ for(let d=1;d<=n;d++){const id=key(vy,vm)+'-'+pad(d),its=D.filter(x=>x.d==id),cls=id==hj?' hoje':'',dd='<div class="dd" onclick="addDespDia(\''+id+'\')">'+pad(d)+'</div>';
   h+=its.length?'<div class="dia'+cls+'">'+dd+'<div class="dl">'+its.map(x=>itDesp(x,hj)).join('')+'</div></div>':'<div class="dia vz'+cls+'">'+dd+'</div>'}
  return h}
 let fixAberto=false;
@@ -492,7 +492,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=45;let avisouV=false;
+const APP_V=46;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -561,6 +561,14 @@ function render0(){const n=new Date(),hj=new Date(n.getFullYear(),n.getMonth(),n
  cal.innerHTML=h;;fim(L,mm)}
 function setOrd(){const v=num(prompt('Ordenado deste mês (€):'));if(v>=0){M(key(vy,vm)).ord=v;save();render()}}
 function aj(id){const f=S.fixos.find(x=>x.id==id),k=key(vy,vm);const v=num(prompt(f.nome+' neste mês (€):',val(f,k)));if(v>=0){M(k).aj[id]=v;save();render()}}
+function addDespDia(id){if(document.getElementById('despov'))return;const y=window.scrollY;
+ const o=document.createElement('div');o.id='despov';o.style.cssText='position:fixed;inset:0;background:#0008;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:380px"><p style="margin:0 0 8px"><b>Nova despesa · dia '+dm(id)+'/'+id.slice(0,4)+'</b></p><input id="dpd" placeholder="Descrição (ex.: gasóleo)" style="width:100%;box-sizing:border-box;font-size:1rem;padding:10px;margin-bottom:8px"><input id="dpv" inputmode="decimal" placeholder="Valor em € (ex.: 12,50)" style="width:100%;box-sizing:border-box;font-size:1rem;padding:10px"><div style="display:flex;gap:10px;margin-top:12px"><button id="dpok" style="flex:1;padding:12px">Adicionar</button><button id="dpx" class="sec" style="flex:1;padding:12px">Cancelar</button></div></div>';
+ document.body.appendChild(o);const de=o.querySelector('#dpd'),ve=o.querySelector('#dpv');setTimeout(()=>de.focus(),50);
+ const ir=()=>{const v=num(ve.value);if(!(v>=0)){ve.focus();return}M(id.slice(0,7)).ex.push({desc:de.value.trim()||'despesa',v,d:id});o.remove();save();render();out.textContent='Despesa de '+fmt(v)+' adicionada ao dia '+dm(id)+'.';setTimeout(()=>window.scrollTo(0,y),0)};
+ o.querySelector('#dpok').onclick=ir;o.querySelector('#dpx').onclick=()=>o.remove();
+ de.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();ve.focus()}};ve.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();ir()}};
+ o.onclick=e=>{if(e.target===o)o.remove()}}
 function addDesp(){if(!sel)return;const d=prompt('Descrição da despesa:');if(!d)return;const v=num(prompt('Valor (€):'));if(!(v>=0))return;M(sel.slice(0,7)).ex.push({desc:d,v,d:sel});save();render()}
 function addEv(){if(!sel)return;const d=prompt('Compromisso:');if(!d)return;const h=(prompt('Hora (opcional, ex.: 10:30):')||'').trim();const v=num(prompt('Custo em € (opcional, ex.: 19):',precoDe(d)||'')||'');if(v>0)guardaPreco(d,v);S.eventos.push({id:Date.now()+'',desc:d,data:sel,hora:h,valor:v>0?v:null});save();render()}
 function novaFixa(){const nome=prompt('Nome da despesa fixa:');if(!nome)return;const v=num(prompt('Valor (€):'));const dia=parseInt(prompt('Dia do mês em que sai (1-31):'));if(!(v>=0)||!(dia>=1&&dia<=31))return;S.fixos.push({id:'f'+Date.now(),nome,valor:v,dia,desde:key(vy,vm)});save();render()}
