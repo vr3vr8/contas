@@ -498,7 +498,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=50;let avisouV=false;
+const APP_V=51;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -509,7 +509,7 @@ const keep={url:S.url,sync:S.sync,senha:S.senha,uso:S.uso,falhas:S.falhas};S=Obj
 
 function avisoV(v){if(avisouV)return;avisouV=true;setTimeout(()=>{out.textContent='⚠ A app é a v'+APP_V+' e o Worker é a v'+v+': atualiza '+(v>APP_V?'o index.html no GitHub':'o worker.js no Cloudflare')+'.'},500)}
 function usoIA(u){const q=S.uso=S.uso||{n:0,ent:0,sai:0,cr:0,cw:0};q.n++;q.ent+=u.ent||0;q.sai+=u.sai||0;q.cr+=u.cr||0;q.cw+=u.cw||0;persist()}
-const usoHTML=()=>{const q=S.uso;if(!q||!(q.n||q.loc))return'';const t=q.ent+q.cr+q.cw;return'<p class="lg">🤖 IA: '+(q.n||0)+' pedidos'+(q.n?' · '+Math.round(t/100)/10+' mil tokens de entrada ('+(t?Math.round(q.cr/t*100):0)+'% vindos da cache, mais barata) · '+Math.round(q.sai/100)/10+' mil de saída':'')+(q.loc?' · '+q.loc+' frases simples feitas sem IA (grátis)':'')+'. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
+const usoHTML=()=>{const q=S.uso;if(!q||!(q.n||q.loc))return'';const t=q.ent+q.cr+q.cw,k=n=>Math.round((n||0)/100)/10;return'<p class="lg">🤖 IA: '+(q.n||0)+' pedidos'+(q.n?' · entrada: '+k(q.ent)+' mil normal + '+k(q.cr)+' mil lida da cache + '+k(q.cw)+' mil escrita na cache ('+(t?Math.round(q.cr/t*100):0)+'% da cache) · saída '+k(q.sai)+' mil':'')+(q.loc?' · '+q.loc+' frases simples feitas sem IA (grátis)':'')+'. <button class="sec" onclick="S.uso=null;save();render()">repor</button></p>'};
 function setCor(v){S.cfg.cor=v=='padrao'?null:v;save();aplicarCores();render()}
 function novaCor(h){h=h.toLowerCase();const a=slots().filter(x=>x!=h);a.unshift(h);S.cfg.cores=a.slice(0,7);S.cfg.cor=h;save();aplicarCores();render()}
 function setTema(t){S.cfg.tema=t;save();aplicarCores();render()}
@@ -796,6 +796,7 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
   const nm={ferias:'Férias',feriado:'Feriado',folga:'Folga',falta:'Falta',normal:'Marca removida'}[c.tipo]||c.tipo;return falar(nm+(c.tipo=='normal'?' em ':': ')+(D.length>1?'de '+fp(c.data)+' a '+fp(fim)+' ('+D.length+' dias).':fp(c.data)+'.'))}
  if(c.acao=='horario'&&c.ini&&c.fim){const ts=tsEd(),nm=c.nome||CFG.padrao;let t=ts.find(x=>norm(x.n)==norm(nm));if(!t){t={n:nm};ts.push(t)}t.ini=hh(c.ini);t.fim=hh(c.fim);if(!S.cfg.padrao)S.cfg.padrao=ts[0].n;save();return falar('Turno '+t.n+': das '+t.ini+' às '+t.fim+'.')}
  if(c.acao=='turno_dia'&&c.turno){const t=CFG.turnos.find(x=>norm(x.n).includes(norm(c.turno))||norm(c.turno).includes(norm(x.n)));if(!t)return falar('Não encontrei o turno '+c.turno+'. Tens: '+CFG.turnos.map(x=>x.n).join(', ')+'.');const o=T(dtv);if(t.n==CFG.padrao)delete o.turno;else o.turno=t.n;limpo();save();irPara(dtv);return falar('Turno '+t.n+' em '+fp(dtv)+'.')}
+ if(c.acao=='configurar'){return configurarRegras(c.campos||c)}
  if(c.acao=='folha_datas'&&c.inicio>=1&&c.inicio<=31&&c.fim>=1&&c.fim<=31){S.cfg.pi=Math.round(c.inicio);S.cfg.pf=Math.round(c.fim);save();po=0;const[a1,b1]=periodo(0);return falar('A folha passa a ir do dia '+S.cfg.pi+' ao dia '+S.cfg.pf+'. Período atual: '+fp(a1)+' a '+fp(b1)+'.')}
  if(c.acao=='animacao'){const m={malha:'malha',ondas:'malha',esfera:'esfera',vidro:'esfera',espectro:'espectro',anel:'anel',circulo:'anel'}[norm(c.nome||'')];if(!m)return falar('Não conheço essa animação. Tenta malha, esfera, espectro ou anel.');S.cfg.anim=m;save();render();return falar('Animação '+m+'.')}
  if(c.acao=='cor'){if(norm(c.cor||'')=='padrao')S.cfg.cor=null;if(c.cor&&PAL[norm(c.cor)])S.cfg.cor=norm(c.cor);if(['claro','escuro','auto'].includes(c.tema))S.cfg.tema=c.tema;save();aplicarCores();return falar('Feito.')}
@@ -856,7 +857,7 @@ function exec(c){const n=new Date(),a=n.getFullYear(),m=n.getMonth(),k=key(a,m),
  falar('Não percebi "'+ultimo+'". Tenta dizer de outra forma.')}
 
 /* ===== FRASES SIMPLES SEM IA (grátis) ===== */
-const LF_NAO=/\b(ontem|anteontem|amanha|depois|dia|semana|mes|segunda|terca|quarta|quinta|sexta|sabado|domingo|marca|lembra|lembrete|adiciona|apaga|compra|compras|cria|poe|tarefa|ordenado|recebi|ganhei|salario|entrada|fatura|meta|lista|corrige|altera|muda|tira|remove|despertador|alarme|hora|horas|consulta|compromisso|evento|reuniao|mais|menos|ja|ate|todos|todas|hoje|custa|custou|custar|vale|valor|preco|pago|paga|gasto|tenho|tem|quero|preciso|foi|era|sao|fica|ficou|deve|devo|devia|mete|meto|poe|tirei|levantei|transferi|dei|recebeu|cobrou)\b/;
+const LF_NAO=/\b(ontem|anteontem|amanha|depois|dia|semana|mes|segunda|terca|quarta|quinta|sexta|sabado|domingo|marca|lembra|lembrete|adiciona|apaga|compra|compras|cria|poe|tarefa|ordenado|recebi|ganhei|salario|entrada|fatura|meta|lista|corrige|altera|muda|tira|remove|despertador|alarme|hora|horas|consulta|compromisso|evento|reuniao|mais|menos|ja|ate|todos|todas|hoje|custa|custou|custar|vale|valor|preco|pago|paga|gasto|tenho|tem|quero|preciso|foi|era|sao|fica|ficou|deve|devo|devia|mete|meto|poe|tirei|levantei|transferi|dei|recebeu|cobrou|base|extra|extras|turno|pausa|escalao|folha|subsidio|alimentacao|bombeiros|nocturno|noturno|noite|tolerancia|feriado|feriados|bloco|banco)\b/;
 function localFast(txt){
  const s=String(txt||'').trim().toLowerCase().replace(/[?!;]+/g,' ').replace(/[.,]+(?!\d)/g,' ').replace(/\s+/g,' ').trim();if(!s||s.length>60)return null;
  const n=norm(s);
@@ -870,6 +871,35 @@ function localFast(txt){
  else{m=new RegExp('^([\\p{L}\' ]{2,30}?)\\s+'+V+E+'$','u').exec(s);if(m){v=num(m[2]);d=m[1].trim();if(d.split(' ').length>2)return null}}
  if(v==null||!(v>0)||v>20000||!d||LF_NAO.test(norm(d))||d.split(' ').length>4)return null;
  return{acao:'despesa',desc:d,valor:v}}
+
+/* ===== CONFIGURAR REGRAS POR CONVERSA ===== */
+function configurarRegras(o){o=o&&typeof o=='object'?o:{};S.cfg=S.cfg||{};S.cfg.sal=S.cfg.sal||{};const ok=[],mau=[];
+ const H=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(v==null?'':v).trim());return m&&+m[1]<24&&+m[2]<60?pad(+m[1])+':'+m[2]:null};
+ const N=(v,a,b)=>{if(v==null||v===''||typeof v=='boolean')return null;const n=Number(String(v).replace(',','.'));return isFinite(n)&&n>=a&&n<=b?n:null};
+ const B=v=>v===true||/^(sim|true|s)$/i.test(String(v))?true:v===false||/^(nao|não|false|n)$/i.test(String(v))?false:null;
+ const nm=n=>String(Math.round(n*100)/100).replace('.',',');
+ const set=(k,lbl,fn,msg)=>{if(!(k in o))return;const r=fn(o[k]);if(r===null||r===undefined)mau.push(lbl);else ok.push(msg(r))};
+ const ts=tsEd(),t0=ts.find(x=>x.n==CFG.padrao)||ts[0];
+ set('turno_ini','início do turno',v=>{const h=H(v);if(h)t0.ini=h;return h},h=>'o turno começa às '+h);
+ set('turno_fim','fim do turno',v=>{const h=H(v);if(h)t0.fim=h;return h},h=>'o turno acaba às '+h);
+ set('pausa_ini','hora da pausa',v=>{const h=H(v);if(h)t0.pa=h;return h},h=>'a pausa é às '+h);
+ set('pausa_min','duração da pausa',v=>{const n=N(v,0,180);if(n!=null)S.cfg.pausa=Math.round(n);return n},n=>'a pausa dura '+nm(n)+' min');
+ set('tolerancia_min','tolerância',v=>{const n=N(v,0,120);if(n!=null)S.cfg.tol=Math.round(n);return n},n=>'as extras contam em blocos de '+nm(n)+' min');
+ set('esc1_min','1.º escalão',v=>{const n=N(v,0,600);if(n!=null)S.cfg.esc1=Math.round(n);return n},n=>'1.º escalão de extras: '+nm(n)+' min');
+ set('esc2_min','2.º escalão',v=>{const n=N(v,0,600);if(n!=null)S.cfg.esc2=Math.round(n);return n},n=>'2.º escalão de extras: '+nm(n)+' min');
+ set('sabado_extra','sábado',v=>{const b=B(v);if(b!==null)S.cfg.sab=b;return b},b=>b?'o sábado conta tudo como extra':'o sábado é dia normal');
+ set('domingo_extra','domingo',v=>{const b=B(v);if(b!==null)S.cfg.dom=b;return b},b=>b?'o domingo conta tudo como extra':'o domingo é dia normal');
+ set('feriados_terra','feriados da terra',v=>{const L=(Array.isArray(v)?v:String(v).split(/[,;]/)).map(x=>String(x).trim()).filter(Boolean),novos=[];for(const p of L){const m=/^(\d{1,2})[\/\-.](\d{1,2})$/.exec(p);if(!m||+m[1]<1||+m[1]>31||+m[2]<1||+m[2]>12)return null;novos.push(pad(+m[2])+'-'+pad(+m[1]))}if(!novos.length)return null;S.cfg.ferX=[...new Set([...(S.cfg.ferX||[]),...novos])];return novos},L=>'feriado da terra: '+L.map(x=>x.slice(3)+'/'+x.slice(0,2)).join(', '));
+ set('noc_ini','início do nocturno',v=>{const h=H(v);if(h)S.cfg.ntIni=mn(h);return h},h=>'o nocturno começa às '+h);
+ set('noc_fim','fim do nocturno',v=>{const h=H(v);if(h)S.cfg.ntFim=mn(h);return h},h=>'o nocturno acaba às '+h);
+ [['base','base','ordenado base',100000,n=>'ordenado base '+fmt(n)],['valor_hora','vh','valor da hora',1000,n=>'valor da hora '+fmt(n)],['extra1_pct','a50','percentagem do 1.º escalão',500,n=>'1.º escalão +'+nm(n)+'%'],['extra2_pct','a75','percentagem do 2.º escalão',500,n=>'2.º escalão +'+nm(n)+'%'],['extra3_pct','a100','percentagem do 3.º escalão',500,n=>'3.º escalão +'+nm(n)+'%'],['noc_valor','nt','valor da hora nocturna',100,n=>'hora nocturna '+fmt(n)],['subs_alim','sa','subsídio de alimentação',100,n=>'subsídio de alimentação '+fmt(n)+' por dia'],['bombeiros','bomb','subsídio de bombeiros',10000,n=>'subsídio de bombeiros '+fmt(n)],['ss_pct','ss','segurança social',100,n=>'segurança social '+nm(n)+'%'],['irs_pct','irs','IRS',100,n=>'IRS '+nm(n)+'%']]
+  .forEach(([k,dest,lbl,max,msg])=>set(k,lbl,v=>{const n=N(v,0,max);if(n!=null)S.cfg.sal[dest]=n;return n},msg));
+ let folha=false;
+ set('folha_ini','início da folha',v=>{const n=N(v,1,31);if(n!=null){S.cfg.pi=Math.round(n);folha=true}return n},n=>'a folha começa no dia '+nm(n));
+ set('folha_fim','fim da folha',v=>{const n=N(v,1,31);if(n!=null){S.cfg.pf=Math.round(n);folha=true}return n},n=>'a folha acaba no dia '+nm(n));
+ if(folha)po=0;
+ if(!ok.length){return falar(mau.length?'Não consegui perceber: '+mau.join(', ')+'. Diz por exemplo: o turno é das 8 às 17.':'Diz-me o que queres configurar, por exemplo: o turno é das 8 às 17.')}
+ save();render();return falar('Configurado: '+ok.join('; ')+'.'+(mau.length?' Não percebi: '+mau.join(', ')+'.':'')+' Se não for isto, carrega em Anular.')}
 async function enviar(txt,alts){if(!txt)return;t.value='';document.body.classList.remove('tx');ultimo=txt;est='pensar';out.textContent='“'+txt+'” …';
  if(!S.url){S.url=(prompt('Endereço do Worker do Cloudflare:')||'').trim();persist()}
  const p=pend;pend=null;
