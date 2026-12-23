@@ -103,7 +103,7 @@ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=s=>String(s).replace(/</g,'&lt;');
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 S=S||{url:'',meses:{},fixos:[]};
-function garantir(){S.eventos=S.eventos||[];S.fixos=S.fixos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}if(!(S.cfg||{}).salv){S.cfg=S.cfg||{};S.cfg.salv=1}S.tarefas=S.tarefas||[];S.metas=S.metas||[];S.faturas=S.faturas||[];if(!S.cfg.esp){S.cfg.esp=1;S.fixos.forEach(f=>{if(f.id=='renda'||f.id=='campismo')f.espera=true})}}garantir();
+function garantir(){S.eventos=S.eventos||[];S.fixos=S.fixos||[];S.horas=S.horas||[];S.trab=S.trab||{};S.compras=S.compras||[];if(!S.listas){S.listas=S.compras.length?[{id:'l0',nome:'Geral',itens:S.compras}]:[];S.compras=[]}S.cfg=S.cfg||{};if(S.cfg.v!=2){S.cfg.tol=30;S.cfg.v=2}if(!(S.cfg||{}).salv){S.cfg=S.cfg||{};S.cfg.salv=1}S.tarefas=S.tarefas||[];S.metas=S.metas||[];S.notasTr=S.notasTr||[];S.notasAg=S.notasAg||[];S.tintas=S.tintas||[];S.tintasLog=S.tintasLog||[];S.faturas=S.faturas||[];if(!S.cfg.esp){S.cfg.esp=1;S.fixos.forEach(f=>{if(f.id=='renda'||f.id=='campismo')f.espera=true})}}garantir();
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const save=()=>{S.mod=Date.now();persist();agendaSync()};persist();
 const M=k=>{const q=S.meses[k]=S.meses[k]||{ord:null,aj:{},ex:[]};q.rec=q.rec||[];q.pago=q.pago||{};return q};
@@ -183,11 +183,11 @@ function detFin(L,mm){const hj=iso(new Date()),D=movs(L,mm).filter(x=>x.d==sel),
  return dtit()+((D.length||R.length)?'<div class="dl">'+D.map(x=>itDesp(x,hj)).join('')+'</div>'+R.map(([x,i])=>rowR(x,i)).join(''):'<div class="r"><span>Sem movimentos</span></div>')+'<div class="ac"><button onclick="addDesp()">− despesa</button><button onclick="addRec()">+ entrada</button></div>'}
 let agSub='comp';
 function detAg(){const h=iso(new Date()),E=S.eventos.filter(e=>e.data>=h&&e.data<=iso(new Date(Date.now()+30*864e5))).sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora)),D=S.eventos.filter(e=>e.data==sel);
- const bar='<div class="tabs sub"><button class="'+(agSub=='comp'?'on':'')+'" onclick="agSub=\'comp\';render()">Compromissos</button><button class="'+(agSub=='tar'?'on':'')+'" onclick="agSub=\'tar\';render()">Tarefas</button><button class="'+(agSub=='meta'?'on':'')+'" onclick="agSub=\'meta\';render()">Metas</button></div>';
- const corpo=agSub=='comp'?dtit()+(D.length?D.map(evRow).join(''):'<div class="r"><span>Dia livre</span></div>')+(E.length?'<p><b>Próximos 30 dias</b></p>'+E.map(evRow).join(''):'')+'<div class="ac"><button onclick="addEv()">+ compromisso</button></div>':agSub=='meta'?metasHTML():tarefasHTML();
+ const bar='<div class="tabs sub"><button class="'+(agSub=='comp'?'on':'')+'" onclick="agSub=\'comp\';render()">Compromissos</button><button class="'+(agSub=='tar'?'on':'')+'" onclick="agSub=\'tar\';render()">Tarefas</button><button class="'+(agSub=='meta'?'on':'')+'" onclick="agSub=\'meta\';render()">Metas</button><button class="'+(agSub=='nota'?'on':'')+'" onclick="agSub=\'nota\';render()">Notas</button></div>';
+ const corpo=agSub=='comp'?dtit()+(D.length?D.map(evRow).join(''):'<div class="r"><span>Dia livre</span></div>')+(E.length?'<p><b>Próximos 30 dias</b></p>'+E.map(evRow).join(''):'')+'<div class="ac"><button onclick="addEv()">+ compromisso</button></div>':agSub=='meta'?metasHTML():agSub=='nota'?notasHTML('notasAg','📝 As minhas notas'):tarefasHTML();
  return bar+corpo+precosHTML()+coresHTML()}
 let cfgAberto=false;
-function detTrab(){const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),tp=turnoDe({}),rd=S.trab[sel]||{};
+function detTrab(){if(trSub=='tintas')return tintasHTML();if(trSub=='notas')return notasHTML('notasTr','📝 Notas do trabalho');const[de,ate]=periodo(po),R=resumo(de,ate),dias=rng(de,ate),tp=turnoDe({}),rd=S.trab[sel]||{};
  const AB=['Dom','Seg','Ter','Qua','Qui','Sex','Sab'],hojeI=iso(new Date());
  const rows=dias.map(d=>{const c=calc(d),r=S.trab[d]||{},dt=new Date(d+'T12:00'),dw=dt.getDay(),fer=feriado(d)||r.tipo=='feriado',fds=dw==0||dw==6;
   const dots=(fer?'feriado':dw==6?'sab':dw==0?'dom':'')+'|'+(r.tipo=='ferias'||r.tipo=='falta'?'fer':'')+'|'+(r.ini||r.fim||r.extra?'turno':'');
@@ -256,7 +256,7 @@ function fim(L,mm){det.innerHTML=tab=='fin'?detFin(L,mm):tab=='agenda'?detAg():t
  if(tab=='fin')res.innerHTML=resFin(L,mm);det.hidden=!tab;res.hidden=tab!='fin';if(tab!='fin'&&tab!='agenda')av.innerHTML='';
  lg.innerHTML=legenda()||(tab?'':'Escolhe uma secção em baixo.');
  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
-function abrir(t){tab=tab==t?null:t;render()}
+function abrir(t){if(t=='trab'&&tab!='trab')trSub='lista';tab=tab==t?null:t;render()}
 const LEG={fin:[['desp','despesa'],['ent','entrada']],agenda:[['ag','compromisso'],['tar','tarefa']],trab:[['turno','turno'],['fer','férias'],['feriado','feriado'],['sab','sábado'],['dom','domingo']]};
 function aplicarPontos(){const R=document.documentElement.style,P=S.cfg.pontos||{};for(const k of ['desp','ent','ag','tar','turno','fer','feriado','sab','dom']){if(P[k])R.setProperty('--p-'+k,P[k]);else R.removeProperty('--p-'+k)}
  const c=S.cfg.cav;if(c&&/^#[0-9a-f]{6}$/i.test(c)){const g=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));R.setProperty('--cav',c);R.setProperty('--onav',(.299*g[0]+.587*g[1]+.114*g[2])/255>.62?'#111':'#fff')}else{R.removeProperty('--cav');R.removeProperty('--onav')}}
@@ -443,7 +443,7 @@ function coresHTML(){const c=S.cfg,dk=escuro(),act=c.cor||'padrao',tema=c.tema||
  +'<button class="sw'+(act=='padrao'?' on':'')+'" style="background:'+PAL.turquesa[dk?1:0]+'" title="padrão" onclick="setCor(\'padrao\')">↺</button></div>'
  +'<div class="r" style="align-items:center"><span>Escolher cor (RGB)</span><input type="color" value="'+(hex(act)?act:'#3b82f6')+'" onchange="novaCor(this.value)"></div>'
  +'<div class="r" style="align-items:center"><span>Cor do aviso dos 3 dias</span><span><input type="color" value="'+(S.cfg.cav||'#b45309')+'" onchange="setCav(this.value)"> <button class="sec" onclick="setCav(null)">↺</button></span></div>'
- +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+vozHTML()+'<p><b>Notificações</b></p><div class="ac"><button class="sec" onclick="testarAviso()">🔔 Testar aviso no telemóvel</button><button class=\"sec\" onclick=\"estadoAvisos()\">📋 Estado dos avisos</button></div>'+usoHTML()+copiaHTML()+syncHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
+ +'<p><b>Tema</b></p><div class="ac">'+['auto','claro','escuro'].map(t=>'<button class="'+(tema==t?'':'sec')+'" onclick="setTema(\''+t+'\')">'+t+'</button>').join('')+((S.falhas||[]).length?'<button class="sec" onclick="falhas()">📋 '+S.falhas.length+' falhas</button>':'')+'</div>'+vozHTML()+'<p><b>Notificações</b></p><div class="ac"><button class="sec" onclick="testarAviso()">🔔 Testar aviso no telemóvel</button><button class="sec" onclick="ligarTelegram()">✈️ Ligar Telegram</button><button class=\"sec\" onclick=\"estadoAvisos()\">📋 Estado dos avisos</button></div>'+usoHTML()+copiaHTML()+syncHTML()+'<p class="lg">Versão da app: v'+APP_V+'</p></details>'}
 function setCav(h){S.cfg.cav=h?h.toLowerCase():null;save();aplicarPontos();render()}
 const DIAS3=['Hoje','Amanhã','Depois de amanhã'];
 const dia3=o=>{const n=new Date();return iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()+o))};
@@ -498,7 +498,7 @@ async function versaoAnterior(){const{st,j}=await chamarW('/sync?v=anterior','GE
 function mudaSenha(){const sn=prompt('Palavra-passe do Worker:');if(sn){S.senha=sn.trim();persist();render()}}
 function syncHTML(){const y=S.sync||{},on=y.on,st=on?(y.erro?'⚠ '+esc(y.erro):'✓ ligada'+(y.em?' · última '+new Date(y.em).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'')):'desligada';
  return'<p><b>Sincronização entre aparelhos</b> <span class="lg">'+st+'</span></p><div class="ac">'+(on?'<button class="sec" onclick="sincAgora()">🔄 Sincronizar agora</button><button class="sec" onclick="versaoAnterior()">↩ Versão anterior</button><button class="sec" onclick="desligarSync()">Desligar</button>':'<button onclick="ligarSync()">Ligar sincronização</button>')+'<button class="sec" onclick="mudaSenha()">🔑 Palavra-passe</button></div>'}
-const APP_V=53;let avisouV=false;
+const APP_V=55;let avisouV=false;
 function copiaHTML(){return'<p><b>Cópia de segurança</b></p><div class="ac"><button class="sec" onclick="copiaGuardar()">💾 Guardar cópia</button><button class="sec" onclick="document.getElementById(\'copiaf\').click()">📂 Restaurar cópia</button><input type="file" id="copiaf" accept=".json,application/json" hidden onchange="copiaRestaurar(this)"></div><p class="lg">Guarda todos os teus dados num ficheiro (sem a palavra-passe). Faz uma cópia antes de mudares de endereço ou de limpar o Chrome.</p>'}
 function copiaGuardar(){try{const o=Object.assign({},S);['senha','sync','url','uso','falhas'].forEach(k=>delete o[k]);const t=JSON.stringify({app:'contas',v:APP_V,em:new Date().toISOString(),dados:o});const b=new Blob([t],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='copia-contas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);out.textContent='Cópia guardada: '+a.download+' (ver em Transferências).'}catch(e){out.textContent='Não consegui guardar a cópia: '+e.message}}
 function copiaRestaurar(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return alert('Esse ficheiro não é uma cópia válida.')}
@@ -556,7 +556,7 @@ function desfocar(){document.body.classList.toggle('blur',!!S.cfg.blur);const e=
  for(const id of ['out','av','res','det','lg']){const root=document.getElementById(id);if(!root)continue;const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(tw.nextNode())L.push(tw.currentNode);
   L.forEach(nd=>{const t=nd.nodeValue;if(!nd.parentNode||(nd.parentNode.classList&&nd.parentNode.classList.contains('bl'))||!/\d[\d.]*,\d{2}\s?€/.test(t))return;
    const f=document.createDocumentFragment();let last=0;t.replace(re,(m,o)=>{f.append(t.slice(last,o));const sp=document.createElement('span');sp.className='bl';sp.textContent=m;f.append(sp);last=o+m.length;return m});f.append(t.slice(last));nd.parentNode.replaceChild(f,nd)})}}
-function render(){render0();try{document.getElementById('tempo').innerHTML=tempoBox()}catch(e){}desfocar()}
+function render(){render0();try{const tb=document.getElementById('tempo'),hh=tab=='trab'?trBotoes():tab?'':tempoBox();tb.innerHTML=hh;tb.hidden=!hh}catch(e){}desfocar()}
 function render0(){const n=new Date(),hj=new Date(n.getFullYear(),n.getMonth(),n.getDate()),a=vy,m=vm,k=key(a,m),mm=M(k),L=lista(a,m),s=sobra(a,m);
  {const nm=new Date(a,m,1).toLocaleDateString('pt-PT',{month:'long'});mes.textContent=nm.charAt(0).toUpperCase()+nm.slice(1)+' '+a}
  av.innerHTML=(tab=='fin'||tab=='agenda')?avHTML(tab):'';
@@ -588,6 +588,70 @@ function setVel(x){S.cfg.vozVel=+x;save();setVoz(S.cfg.voz)}
 try{speechSynthesis.onvoiceschanged=()=>{if(document.getElementById('vozsel'))render()}}catch(e){}
 function vozHTML(){const vs=vozesPT();return '<p><b>Voz da IA</b></p><div class="ac"><select id="vozsel" onchange="setVoz(this.value)" style="flex:1;font-size:.95rem;padding:8px"><option value="">Automática</option>'+vs.map(v=>'<option value="'+esc(v.name)+'"'+(S.cfg.voz==v.name?' selected':'')+'>'+esc(v.name+' ('+v.lang+')')+'</option>').join('')+'</select></div><div class="ac"><span class="lg">Velocidade</span><input type="range" min="0.7" max="1.4" step="0.1" value="'+(S.cfg.vozVel||1)+'" onchange="setVel(this.value)" style="flex:1"></div>'+(vs.length?'':'<p class="lg">O telemóvel não mostrou vozes portuguesas. Em Definições do Android › Sistema › Idiomas › Saída de texto para voz, instala mais vozes.</p>')}
 
+/* ===== NOTAS + INVENTÁRIO DE TINTAS ===== */
+let trSub='lista',tSel=null,tMod=null;
+function trBotoes(){return'<div class="tabs sub" style="margin:0"><button class="'+(trSub=='tintas'?'on':'')+'" onclick="trSub=trSub==\'tintas\'?\'lista\':\'tintas\';tMod=null;render()">🎨 Inventário de tintas</button><button class="'+(trSub=='notas'?'on':'')+'" onclick="trSub=trSub==\'notas\'?\'lista\':\'notas\';render()">📝 Notas</button></div>'}
+const escT=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function notasHTML(k,tit){const A=S[k]||[];
+ return'<p><b>'+tit+'</b> <span class="lg">escreve e sai da caixa para guardar</span></p>'
+ +(A.length?A.map(n=>'<div style="margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center"><small class="lg">'+n.d.slice(8)+'/'+n.d.slice(5,7)+'/'+n.d.slice(0,4)+'</small>'+btn("delNota('"+k+"','"+n.id+"')",'🗑')+'</div><textarea rows="'+Math.max(3,Math.min(12,String(n.t).split('\n').length+1))+'" placeholder="escreve aqui…" onchange="setNota(\''+k+'\',\''+n.id+'\',this.value)" style="width:100%;box-sizing:border-box;font-size:1rem;padding:8px;font-family:inherit">'+escT(n.t)+'</textarea></div>').join(''):'<div class="r"><span>Ainda sem notas.</span></div>')
+ +'<div class="ac"><button onclick="addNota(\''+k+'\')">+ nota</button></div>'}
+function addNota(k){S[k].unshift({id:uid(),d:iso(new Date()),t:''});save();render();setTimeout(()=>{const e=document.querySelector('#det textarea');if(e)e.focus()},60)}
+function setNota(k,id,v){const n=S[k].find(x=>x.id==id);if(n){n.t=v;save()}}
+function delNota(k,id){const n=S[k].find(x=>x.id==id);if(n&&(!n.t.trim()||confirm('Apagar esta nota?'))){S[k]=S[k].filter(x=>x.id!=id);save();render()}}
+
+const tCor=i=>i.qtd<i.ve?'v':i.qtd<i.am?'a':'ok';
+const tIni=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+function tintasHTML(){const P=S.tintas;
+ const cab='<p><b>🎨 Inventário de tintas</b></p>';
+ if(!P.length)return cab+'<div class="r"><span>Ainda sem processos. Cria o primeiro (ex.: Processo 1) e depois junta as referências das tintas.</span></div><div class="ac"><button onclick="novoProc()">+ processo</button></div>';
+ if(!P.some(x=>x.id==tSel))tSel=P[0].id;const p=P.find(x=>x.id==tSel),ini=tIni();
+ const rep=[];P.forEach(q=>q.itens.forEach(i=>{if(tCor(i)=='v')rep.push(i.ref+(P.length>1?' ('+q.nome+')':'')+': '+i.qtd)}));
+ const sem={};S.tintasLog.forEach(l=>{if(l.p==p.id&&l.tipo=='sai'&&l.d>=ini)sem[l.i]=(sem[l.i]||0)-l.delta});const totSem=Object.values(sem).reduce((a,b)=>a+b,0);
+ const tot=p.itens.reduce((a,i)=>a+i.qtd,0);
+ const it=p.itens.slice().sort((a,b)=>a.ref.localeCompare(b.ref,'pt',{numeric:true}));
+ const fundo={v:'#e5393522',a:'#f9a82533',ok:'transparent'},bd={v:'#e53935',a:'#f9a825',ok:'#43a04755'},em={v:'🔴',a:'🟡',ok:'🟢'};
+ const lin=i=>{const c=tCor(i);return'<div class="r" style="background:'+fundo[c]+';border-left:4px solid '+bd[c]+';padding-left:8px;align-items:center"><span>'+em[c]+' <b>'+esc(i.ref)+'</b><br><small class="lg">'+(sem[i.id]?'saíram '+sem[i.id]+' esta semana · ':'')+'amarelo &lt;'+i.am+' · vermelho &lt;'+i.ve+'</small></span>'
+  +(tMod?'<span style="display:flex;align-items:center;gap:6px"><small>'+i.qtd+(tMod=='sai'?' −':' +')+'</small><input data-ti="'+i.id+'" inputmode="numeric" placeholder="0" style="width:4.2em;font-size:1.1rem;padding:8px;text-align:center"></span>'
+  :'<span style="display:flex;align-items:center;gap:2px">'+btn("movT('"+p.id+"','"+i.id+"',-1)",'−')+'<b style="min-width:2.2ch;text-align:center;font-size:1.25rem">'+i.qtd+'</b>'+btn("movT('"+p.id+"','"+i.id+"',1)",'+')+btn("tintaForm('"+p.id+"','"+i.id+"')",'✎')+btn("delTinta('"+p.id+"','"+i.id+"')",'🗑')+'</span>')+'</div>'};
+ const hist=S.tintasLog.filter(l=>l.p==p.id).slice(-15).reverse();
+ return cab+(rep.length?'<div class="r" style="background:#e5393522;border-left:4px solid #e53935;padding-left:8px"><span>🔴 <b>Encomendar:</b> '+esc(rep.join(' · '))+'</span></div>':'')
+ +'<div class="tabs sub">'+P.map(x=>'<button class="'+(x.id==p.id?'on':'')+'" onclick="tSel=\''+x.id+'\';tMod=null;render()">'+esc(x.nome)+'</button>').join('')+'<button class="plus" onclick="novoProc()" title="Novo processo">+</button></div>'
+ +'<p><b>'+esc(p.nome)+'</b> <small>'+p.itens.length+' ref. · '+tot+' latas · esta semana saíram '+totSem+'</small> '+btn("renProc('"+p.id+"')",'✎')+btn("delProc('"+p.id+"')",'🗑')+'</p>'
+ +(it.length?it.map(lin).join(''):'<div class="r"><span>Sem referências. Carrega em “+ referência”.</span></div>')
+ +(tMod?'<p class="lg">'+(tMod=='sai'?'Escreve quantas latas saíram hoje de cada referência (deixa vazio as que não saíram).':'Escreve quantas latas chegaram de cada referência.')+'</p><div class="ac"><button onclick="aplicarT(\''+p.id+'\')">✔ Aplicar</button><button class="sec" onclick="tMod=null;render()">Cancelar</button></div>'
+  :'<div class="ac"><button onclick="tMod=\'sai\';render()">📉 Saída do dia</button><button onclick="tMod=\'ent\';render()">📦 Entrada de tinta</button><button onclick="tintaForm(\''+p.id+'\')">+ referência</button></div>')
+ +(hist.length?'<details style="margin-top:10px"><summary class="lg">Movimentos recentes</summary>'+hist.map(l=>'<div class="r"><span>'+l.d.slice(8)+'/'+l.d.slice(5,7)+' · '+esc(l.ref)+'</span><span>'+(l.tipo=='acerto'?'acerto ':'')+(l.delta>0?'+':'')+l.delta+' → '+l.qtd+'</span></div>').join('')+'<div class="ac"><button class="sec" onclick="desfazerT(\''+p.id+'\')">↩ Desfazer o último</button></div></details>':'')}
+function novoProc(){const n=(prompt('Nome do processo (ex.: Processo 1):')||'').trim();if(!n)return;const x={id:uid(),nome:n,itens:[]};S.tintas.push(x);tSel=x.id;save();render()}
+function renProc(id){const p=S.tintas.find(x=>x.id==id),n=(prompt('Novo nome:',p.nome)||'').trim();if(n){p.nome=n;save();render()}}
+function delProc(id){const p=S.tintas.find(x=>x.id==id);if(p&&confirm('Apagar o processo "'+p.nome+'" e todas as suas referências?')){S.tintas=S.tintas.filter(x=>x.id!=id);S.tintasLog=S.tintasLog.filter(l=>l.p!=id);save();render()}}
+function delTinta(pid,iid){const p=S.tintas.find(x=>x.id==pid),i=p&&p.itens.find(x=>x.id==iid);if(i&&confirm('Apagar a referência "'+i.ref+'"?')){p.itens=p.itens.filter(x=>x.id!=iid);S.tintasLog=S.tintasLog.filter(l=>l.i!=iid);save();render()}}
+function mov0(p,i,delta,tipo){if(i.qtd+delta<0)delta=-i.qtd;if(!delta)return 0;i.qtd+=delta;S.tintasLog.push({id:uid(),t:Date.now(),d:iso(new Date()),p:p.id,i:i.id,ref:i.ref,delta,qtd:i.qtd,tipo});if(S.tintasLog.length>800)S.tintasLog=S.tintasLog.slice(-800);return delta}
+function movT(pid,iid,s){const p=S.tintas.find(x=>x.id==pid),i=p&&p.itens.find(x=>x.id==iid);if(!i)return;
+ const v=Math.round(num(prompt((s<0?'Quantas latas de ':'Quantas latas chegaram de ')+i.ref+(s<0?' saíram?':'?'),'1')));if(!(v>0))return;
+ const d=mov0(p,i,s*v,s<0?'sai':'ent');save();render();if(s<0&&-d<v)out.textContent='Só havia '+(-d)+' latas de '+i.ref+'. Ficou a 0.'}
+function aplicarT(pid){const p=S.tintas.find(x=>x.id==pid);if(!p)return;let n=0,tot=0;const av=[];
+ document.querySelectorAll('#det input[data-ti]').forEach(e=>{const v=Math.round(num(e.value));if(!(v>0))return;const i=p.itens.find(x=>x.id==e.dataset.ti);if(!i)return;
+  const s=tMod=='sai'?-1:1,d=mov0(p,i,s*v,tMod);n++;tot+=Math.abs(d);if(s<0&&-d<v)av.push(i.ref)});
+ const m=tMod;tMod=null;if(!n){render();return}save();render();out.textContent=(m=='sai'?'Descontei ':'Adicionei ')+tot+' latas em '+n+' referência'+(n>1?'s':'')+'.'+(av.length?' Atenção: não havia stock suficiente de '+av.join(', ')+' (ficou a 0).':'')}
+function desfazerT(pid){const l=S.tintasLog.filter(x=>x.p==pid).slice(-1)[0];if(!l)return;const p=S.tintas.find(x=>x.id==pid),i=p&&p.itens.find(x=>x.id==l.i);
+ if(!confirm('Desfazer: '+l.ref+' '+(l.delta>0?'+':'')+l.delta+'?'))return;if(i)i.qtd=Math.max(0,i.qtd-l.delta);S.tintasLog=S.tintasLog.filter(x=>x.id!=l.id);save();render()}
+function tintaForm(pid,iid){if(document.getElementById('tfov'))return;const p=S.tintas.find(x=>x.id==pid),it=iid?p.itens.find(x=>x.id==iid):null;
+ const o=document.createElement('div');o.id='tfov';o.style.cssText='position:fixed;inset:0;background:#0008;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+ const f=(id,lab,val,ph,im)=>'<label style="display:block;margin:8px 0 2px;font-size:.85rem">'+lab+'</label><input id="'+id+'" value="'+escA(val)+'" placeholder="'+ph+'" '+(im?'inputmode="numeric" ':'')+'style="width:100%;box-sizing:border-box;font-size:1rem;padding:10px">';
+ o.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:14px;padding:16px;width:100%;max-width:380px"><p style="margin:0"><b>'+(it?'Editar referência':'Nova referência')+' · '+esc(p.nome)+'</b></p>'
+  +f('tfr','Referência da tinta',it?it.ref:'','ex.: RAL 9010')+f('tfq','Latas em stock',it?it.qtd:'','0',1)+f('tfa','Fica amarelo abaixo de (latas)',it?it.am:10,'10',1)+f('tfv','Fica vermelho abaixo de (latas)',it?it.ve:5,'5',1)
+  +'<div class="ac"><button id="tfok">Guardar</button><button class="sec" id="tfx">Cancelar</button></div></div>';
+ document.body.appendChild(o);const g=s=>o.querySelector(s);setTimeout(()=>g('#tfr').focus(),50);
+ g('#tfx').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+ g('#tfok').onclick=()=>{const ref=g('#tfr').value.trim();if(!ref){g('#tfr').focus();return}
+  let q=Math.round(num(g('#tfq').value||0)),a=Math.round(num(g('#tfa').value||10)),v=Math.round(num(g('#tfv').value||5));
+  if(!(q>=0)){g('#tfq').focus();return}if(!(a>=0))a=10;if(!(v>=0))v=5;if(v>a){const t=a;a=v;v=t}
+  if(p.itens.some(x=>x.id!=(it&&it.id)&&x.ref.toLowerCase()==ref.toLowerCase())){alert('Já existe a referência "'+ref+'" neste processo.');return}
+  if(it){const d=q-it.qtd;it.ref=ref;it.am=a;it.ve=v;if(d){it.qtd=q;S.tintasLog.push({id:uid(),t:Date.now(),d:iso(new Date()),p:p.id,i:it.id,ref,delta:d,qtd:q,tipo:'acerto'})}}
+  else{const n={id:uid(),ref,qtd:q,am:a,ve:v};p.itens.push(n);if(q>0)S.tintasLog.push({id:uid(),t:Date.now(),d:iso(new Date()),p:p.id,i:n.id,ref,delta:q,qtd:q,tipo:'ent'})}
+  o.remove();save();render()}}
+
 /* ===== METAS ===== */
 function addMeses(n){const d=new Date();d.setMonth(d.getMonth()+n);return iso(d)}
 function faltam(ate){const d=Math.round((new Date(ate+'T12:00')-Date.now())/864e5);if(d<0)return'prazo passou';if(d<45)return'faltam '+d+' dias';const m=Math.round(d/30.44);return m<24?'faltam '+m+' meses':'faltam '+(m/12).toFixed(1).replace('.',',').replace(',0','')+' anos'}
@@ -610,6 +674,7 @@ async function enviarLemb(t){try{const r=await chamarW('/lembrete','POST',{id:t.
 function cancelarLemb(id){try{chamarW('/lembrete','POST',{id,apagar:true})}catch(e){}}
 async function estadoAvisos(){try{const r=await chamarW('/lembrete','POST',{estado:true});if(r.st!=200)return falar('O Worker não respondeu ao estado ('+r.st+').');const h=x=>new Date(x).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
  falar('Agora são '+h(r.j.agora)+' no Worker. '+(r.j.cron?'O relógio automático correu pela última vez às '+h(r.j.cron)+'.':'O relógio automático ainda não deu sinal.')+' '+(r.j.pend.length?'Avisos à espera: '+r.j.pend.map(x=>x.txt+' às '+h(x.ts)).join('; ')+'.':'Não há avisos à espera.'))}catch(e){falar('Não consegui falar com o Worker.')}}
+async function ligarTelegram(){try{const r=await chamarW('/lembrete','POST',{ligarTelegram:true});falar(r.st==501?'Falta o segredo TELEGRAM_TOKEN no Cloudflare.':r.j.ok?'Telegram ligado. Deves ter recebido uma mensagem no Telegram.':r.j.t=='sem_mensagens'?'Ainda não vi nenhuma mensagem tua ao bot. Abre o bot no Telegram, carrega em Iniciar, escreve "olá" e tenta de novo.':r.j.t=='token_invalido'?'O token do Telegram não é válido. Confirma o segredo TELEGRAM_TOKEN no Cloudflare.':'Não consegui ligar: '+(r.j.t||r.st))}catch(e){falar('Não consegui falar com o Worker.')}}
 async function testarAviso(){try{const r=await chamarW('/lembrete','POST',{teste:true});falar(r.st==200&&r.j.ok?'Enviei um aviso de teste. Deve aparecer no telemóvel dentro de segundos.':r.st==501?'Ainda faltam passos no Cloudflare: o segredo NTFY_TOPIC.':(r.j.st==429?'O serviço de avisos (ntfy) atingiu o limite diário de mensagens. Os lembretes ficam guardados e são reenviados sozinhos de minuto a minuto até o limite repor (costuma ser à meia-noite UTC). ':'')+'O teste falhou. O serviço de avisos respondeu: '+(r.j.st||'sem ligação')+' '+(r.j.t||'')+' (o tópico guardado no Cloudflare tem '+(r.j.tam||'?')+' letras).')}catch(e){falar('Não consegui falar com o Worker.')}}
 async function lembrete(c){const hr=c.hora||'';if(!hr)return falar('A que horas queres o lembrete?');
  let d=/^\d{4}-\d{2}-\d{2}$/.test(c.data||'')?c.data:iso(new Date());
